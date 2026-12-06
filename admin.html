@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GODUGU WORLD — Client Trading & Wallet Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f3f4f6;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 3px;
+        }
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.88);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-500 selection:text-black">
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ==================== 1. CLIENT AUTH SCREEN (LOGIN / REGISTER) ==================== -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950/20">
+        <div class="w-full max-w-md glass-panel rounded-2xl p-8 shadow-2xl border border-slate-800">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 mx-auto bg-gradient-to-tr from-amber-500 to-yellow-300 rounded-2xl flex items-center justify-center shadow-lg shadow-amber-500/20 mb-4">
+                    <i class="fa-solid fa-globe text-slate-950 text-3xl"></i>
+                </div>
+                <h1 id="auth-site-title" class="text-2xl font-extrabold tracking-tight text-white">GODUGU WORLD</h1>
+                <p class="text-xs font-semibold tracking-widest text-amber-400 uppercase mt-1">CLIENT TRADER PORTAL</p>
+                <p class="text-slate-400 text-xs mt-2">Forex & Crypto Wallet • Instant UPI & USDT</p>
+            </div>
+
+            <!-- Auth Mode Toggle -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800 mb-6">
+                <button type="button" id="btn-mode-login" onclick="setAuthMode('login')" class="py-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer">
+                    Client Login
+                </button>
+                <button type="button" id="btn-mode-register" onclick="setAuthMode('register')" class="py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">
+                    Create Account
+                </button>
+            </div>
+
+            <!-- Demo Client Box -->
+            <div id="demo-client-box" class="bg-slate-950/70 border border-amber-500/30 rounded-xl p-3.5 mb-5 text-xs">
+                <div class="flex items-center justify-between text-amber-400 font-semibold mb-1">
+                    <span><i class="fa-solid fa-user-check mr-1.5"></i>Demo Client Account</span>
+                    <button type="button" onclick="quickClientLogin()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-2.5 py-1 rounded-lg transition cursor-pointer">
+                        Quick Login
+                    </button>
+                </div>
+                <p class="text-slate-300">Email: <span class="font-mono text-white select-all">ramesh.k@gmail.com</span></p>
+                <p class="text-slate-300">Password: <span class="font-mono text-white select-all">User@123</span></p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="client-login-form" onsubmit="handleClientLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
+                    <input type="email" id="login-email" value="ramesh.k@gmail.com" required
+                        class="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+                    <input type="password" id="login-password" value="User@123" required
+                        class="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <button type="submit"
+                    class="w-full py-3.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold rounded-xl shadow-lg shadow-amber-500/20 transition cursor-pointer">
+                    <i class="fa-solid fa-right-to-bracket mr-2"></i> Login to Wallet
+                </button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="client-register-form" onsubmit="handleClientRegister(event)" class="space-y-3.5 hidden">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Full Name</label>
+                    <input type="text" id="reg-name" required placeholder="Your Full Name"
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Email Address</label>
+                    <input type="email" id="reg-email" required placeholder="you@example.com"
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Phone / WhatsApp</label>
+                    <input type="text" id="reg-phone" required placeholder="+91 98765 43210"
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Password</label>
+                        <input type="password" id="reg-password" required placeholder="Create password"
+                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Referral Code</label>
+                        <input type="text" id="reg-ref" placeholder="GODUGU2026"
+                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono uppercase text-amber-400 focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+                <button type="submit"
+                    class="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl transition cursor-pointer">
+                    <i class="fa-solid fa-user-plus mr-2"></i> Register Client Account
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 2. CLIENT DASHBOARD ==================== -->
+    <div id="client-app" class="hidden min-h-screen flex flex-col">
+
+        <!-- Announcement Banner -->
+        <div id="announcement-bar" class="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-center text-xs text-amber-300 font-medium">
+            Loading platform announcement...
+        </div>
+
+        <!-- Maintenance Overlay -->
+        <div id="maintenance-banner" class="hidden bg-rose-950/90 border-b border-rose-500/40 px-4 py-3 text-center text-xs text-rose-200 font-semibold">
+            <i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Platform is currently in Maintenance Mode. Deposits & withdrawals may be delayed.
+        </div>
+
+        <!-- Top Navigation Bar -->
+        <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-yellow-300 flex items-center justify-center text-slate-950 font-extrabold">
+                        <i class="fa-solid fa-globe"></i>
+                    </div>
+                    <div>
+                        <span id="header-site-name" class="text-sm sm:text-base font-extrabold text-white block leading-tight">GODUGU WORLD</span>
+                        <span id="header-client-meta" class="text-[11px] font-mono text-amber-400">GW-1001</span>
+                    </div>
+                </div>
+
+                <!-- Nav Tabs -->
+                <nav class="flex items-center gap-1.5 overflow-x-auto">
+                    <button onclick="switchClientTab('wallet')" data-ctab="wallet" class="ctab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 cursor-pointer">
+                        <i class="fa-solid fa-wallet mr-1"></i> Wallet
+                    </button>
+                    <button onclick="switchClientTab('deposit')" data-ctab="deposit" class="ctab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer">
+                        <i class="fa-solid fa-arrow-down mr-1"></i> Deposit
+                    </button>
+                    <button onclick="switchClientTab('withdraw')" data-ctab="withdraw" class="ctab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer">
+                        <i class="fa-solid fa-arrow-up mr-1"></i> Withdraw
+                    </button>
+                    <button onclick="switchClientTab('kyc')" data-ctab="kyc" class="ctab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer">
+                        <i class="fa-solid fa-id-card mr-1"></i> KYC
+                    </button>
+                </nav>
+
+                <button onclick="handleClientLogout()" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 text-xs font-semibold cursor-pointer">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                    <p class="text-xs text-slate-400 uppercase font-medium">Available Balance (USD)</p>
+                    <p id="client-balance-usd" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">$0.00</p>
+                    <p id="client-balance-inr" class="text-xs text-slate-400 mt-1">≈ ₹0</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                    <p class="text-xs text-slate-400 uppercase font-medium">KYC Verification Status</p>
+                    <div id="client-kyc-badge" class="mt-2"></div>
+                    <p class="text-xs text-slate-400 mt-2">Referred by: <span id="client-ref-by" class="font-mono text-amber-400">-</span></p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400 uppercase font-medium">Rate & Limits</p>
+                        <p id="client-rate-info" class="text-sm font-bold text-white mt-1">1 USD = ₹86.5</p>
+                    </div>
+                    <p id="client-limits-info" class="text-xs text-slate-400 mt-2">Min Deposit: $10 • Min Withdraw: $20</p>
+                </div>
+            </div>
+
+            <!-- TAB: WALLET & HISTORY -->
+            <section id="ctab-wallet" class="ctab-content space-y-5">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-bold text-white">Your Transaction History</h2>
+                        <button onclick="refreshClientApp()" class="text-xs text-amber-400 hover:underline cursor-pointer">
+                            <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                                    <th class="py-2.5 px-3">TX ID & Date</th>
+                                    <th class="py-2.5 px-3">Type</th>
+                                    <th class="py-2.5 px-3">Method</th>
+                                    <th class="py-2.5 px-3">Details</th>
+                                    <th class="py-2.5 px-3">Amount</th>
+                                    <th class="py-2.5 px-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="client-tx-tbody" class="divide-y divide-slate-800/70 text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: DEPOSIT -->
+            <section id="ctab-deposit" class="ctab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Receiving Addresses -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                        <h3 class="text-base font-bold text-white">Official Deposit Channels</h3>
+                        <p class="text-xs text-slate-400">Send funds to one of the official channels below, then submit your UTR or TX Hash on the right.</p>
+
+                        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                            <span class="text-xs font-semibold text-emerald-400 block mb-1">UPI ID (INR)</span>
+                            <code id="dep-upi" class="text-xs text-white break-all select-all"></code>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                            <span class="text-xs font-semibold text-amber-400 block mb-1">USDT (BEP20 - BSC)</span>
+                            <code id="dep-bep20" class="text-xs text-white break-all select-all"></code>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                            <span class="text-xs font-semibold text-amber-400 block mb-1">USDT (TRC20 - TRON)</span>
+                            <code id="dep-trc20" class="text-xs text-white break-all select-all"></code>
+                        </div>
+                    </div>
+
+                    <!-- Deposit Request Form -->
+                    <form onsubmit="submitDepositRequest(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                        <h3 class="text-base font-bold text-white">Submit Deposit Request</h3>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Payment Method</label>
+                            <select id="dep-method" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white">
+                                <option value="UPI">UPI</option>
+                                <option value="Crypto (USDT BEP20)">Crypto (USDT BEP20)</option>
+                                <option value="Crypto (USDT TRC20)">Crypto (USDT TRC20)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Amount (USD $)</label>
+                            <input type="number" step="0.01" id="dep-amount" required placeholder="100.00"
+                                class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">UTR Number / Crypto TX Hash / Sender ID</label>
+                            <input type="text" id="dep-details" required placeholder="e.g. UTR 432981726354 or TX Hash"
+                                class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs font-mono text-white">
+                        </div>
+                        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer">
+                            Submit Deposit for Admin Approval
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- TAB: WITHDRAW -->
+            <section id="ctab-withdraw" class="ctab-content hidden">
+                <form onsubmit="submitWithdrawRequest(event)" class="max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                    <h3 class="text-base font-bold text-white">Request Withdrawal</h3>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Withdrawal Method</label>
+                        <select id="wd-method" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white">
+                            <option value="UPI">UPI</option>
+                            <option value="Crypto (USDT BEP20)">Crypto (USDT BEP20)</option>
+                            <option value="Crypto (USDT TRC20)">Crypto (USDT TRC20)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Amount (USD $)</label>
+                        <input type="number" step="0.01" id="wd-amount" required placeholder="50.00"
+                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Your UPI ID or Crypto Wallet Address</label>
+                        <input type="text" id="wd-details" required placeholder="e.g. name@upi or 0x..."
+                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs font-mono text-white">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer">
+                        Submit Withdrawal Request
+                    </button>
+                </form>
+            </section>
+
+            <!-- TAB: KYC -->
+            <section id="ctab-kyc" class="ctab-content hidden">
+                <form onsubmit="submitClientKYC(event)" class="max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                    <h3 class="text-base font-bold text-white">Submit KYC Verification Details</h3>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Document Type</label>
+                        <select id="kyc-doc-type" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white">
+                            <option value="Aadhaar & PAN">Aadhaar & PAN</option>
+                            <option value="PAN Card">PAN Card</option>
+                            <option value="Passport">Passport</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Document / Reference Number</label>
+                        <input type="text" id="kyc-doc-number" required placeholder="e.g. ABCDE1234F or Passport No."
+                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs font-mono text-white">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer">
+                        Submit KYC for Review
+                    </button>
+                </form>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        const DB_KEY = 'godugu_world_db';
+        const CLIENT_SESSION_KEY = 'godugu_world_client_id';
+
+        const fallbackDB = {
+            adminProfile: { referralCode: 'GODUGU2026' },
+            cmsSettings: {
+                siteName: 'GODUGU WORLD FOREX & CRYPTO',
+                announcement: 'Welcome to Godugu World! Instant UPI & USDT (BEP20/TRC20) Deposits & Withdrawals 24/7.',
+                minDeposit: 10,
+                minWithdraw: 20,
+                maintenanceMode: false,
+                upiId: 'goduguworld@ybl',
+                bep20Address: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F',
+                trc20Address: 'TNPeeaaFB7K9cmo4uQpcU32zGK8G1NYqeL',
+                usdToInr: 86.5
+            },
+            clients: [
+                {
+                    id: 'GW-1001',
+                    name: 'Ramesh Kumar',
+                    email: 'ramesh.k@gmail.com',
+                    phone: '+91 98491 22334',
+                    password: 'User@123',
+                    balance: 1450.00,
+                    status: 'Active',
+                    kycStatus: 'Verified',
+                    kycDocType: 'Aadhaar & PAN',
+                    kycDocNumber: 'XXXX-XXXX-4821 / ABCDE1234F',
+                    referredBy: 'GODUGU2026'
+                }
+            ],
+            transactions: []
+        };
+
+        function getDB() {
+            try {
+                const raw = localStorage.getItem(DB_KEY);
+                if (!raw) {
+                    localStorage.setItem(DB_KEY, JSON.stringify(fallbackDB));
+                    return JSON.parse(JSON.stringify(fallbackDB));
+                }
+                return JSON.parse(raw);
+            } catch {
+                return JSON.parse(JSON.stringify(fallbackDB));
+            }
+        }
+
+        function setDB(data) {
+            localStorage.setItem(DB_KEY, JSON.stringify(data));
+            refreshClientApp();
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+                info: 'bg-slate-900/95 border-amber-500/50 text-amber-200'
+            };
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-medium shadow-xl ${styles[type]}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3200);
+        }
+
+        function setAuthMode(mode) {
+            const isLogin = mode === 'login';
+            document.getElementById('client-login-form').classList.toggle('hidden', !isLogin);
+            document.getElementById('client-register-form').classList.toggle('hidden', isLogin);
+            document.getElementById('demo-client-box').classList.toggle('hidden', !isLogin);
+
+            document.getElementById('btn-mode-login').className = isLogin
+                ? 'py-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer'
+                : 'py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+            document.getElementById('btn-mode-register').className = !isLogin
+                ? 'py-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer'
+                : 'py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+        }
+
+        function quickClientLogin() {
+            const db = getDB();
+            const first = db.clients[0];
+            if (!first) return showToast('No client in database', 'error');
+            sessionStorage.setItem(CLIENT_SESSION_KEY, first.id);
+            showToast(`Logged in as ${first.name}`, 'success');
+            checkClientAuth();
+        }
+
+        function handleClientLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const pass = document.getElementById('login-password').value.trim();
+            const db = getDB();
+
+            const client = db.clients.find(c => c.email.toLowerCase() === email && c.password === pass);
+            if (!client) return showToast('Invalid email or password.', 'error');
+            if (client.status === 'Blocked') return showToast('Your account is blocked. Contact admin.', 'error');
+
+            sessionStorage.setItem(CLIENT_SESSION_KEY, client.id);
+            showToast(`Welcome back, ${client.name}!`, 'success');
+            checkClientAuth();
+        }
+
+        function handleClientRegister(e) {
+            e.preventDefault();
+            const db = getDB();
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const password = document.getElementById('reg-password').value.trim();
+            const refInput = document.getElementById('reg-ref').value.trim().toUpperCase();
+
+            if (db.clients.some(c => c.email.toLowerCase() === email.toLowerCase())) {
+                return showToast('Email already registered.', 'error');
+            }
+
+            const newClient = {
+                id: `GW-${1001 + db.clients.length}`,
+                name,
+                email,
+                phone,
+                password,
+                balance: 0,
+                status: 'Active',
+                kycStatus: 'Pending',
+                kycDocType: 'Aadhaar / PAN',
+                kycDocNumber: 'Awaiting Submission',
+                referredBy: refInput || db.adminProfile.referralCode || 'DIRECT'
+            };
+
+            db.clients.unshift(newClient);
+            setDB(db);
+            sessionStorage.setItem(CLIENT_SESSION_KEY, newClient.id);
+            showToast(`Account created (${newClient.id})!`, 'success');
+            checkClientAuth();
+        }
+
+        function handleClientLogout() {
+            sessionStorage.removeItem(CLIENT_SESSION_KEY);
+            checkClientAuth();
+        }
+
+        function checkClientAuth() {
+            const clientId = sessionStorage.getItem(CLIENT_SESSION_KEY);
+            const db = getDB();
+            const client = db.clients.find(c => c.id === clientId);
+
+            if (client && client.status === 'Active') {
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('client-app').classList.remove('hidden');
+                refreshClientApp();
+            } else {
+                sessionStorage.removeItem(CLIENT_SESSION_KEY);
+                document.getElementById('auth-screen').classList.remove('hidden');
+                document.getElementById('client-app').classList.add('hidden');
+                document.getElementById('auth-site-title').textContent = db.cmsSettings.siteName || 'GODUGU WORLD';
+            }
+        }
+
+        function switchClientTab(tab) {
+            document.querySelectorAll('.ctab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`ctab-${tab}`).classList.remove('hidden');
+
+            document.querySelectorAll('.ctab-btn').forEach(btn => {
+                if (btn.dataset.ctab === tab) {
+                    btn.className = 'ctab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 cursor-pointer';
+                } else {
+                    btn.className = 'ctab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer';
+                }
+            });
+        }
+
+        function refreshClientApp() {
+            const clientId = sessionStorage.getItem(CLIENT_SESSION_KEY);
+            const db = getDB();
+            const client = db.clients.find(c => c.id === clientId);
+            if (!client) return checkClientAuth();
+
+            if (client.status === 'Blocked') {
+                showToast('Account blocked by admin.', 'error');
+                return handleClientLogout();
+            }
+
+            const cms = db.cmsSettings;
+            document.getElementById('announcement-bar').textContent = cms.announcement || 'Welcome to Godugu World!';
+            document.getElementById('maintenance-banner').classList.toggle('hidden', !cms.maintenanceMode);
+            document.getElementById('header-site-name').textContent = cms.siteName || 'GODUGU WORLD';
+            document.getElementById('header-client-meta').textContent = `${client.id} • ${client.name}`;
+
+            const balUsd = Number(client.balance || 0);
+            const rate = Number(cms.usdToInr || 86.5);
+            document.getElementById('client-balance-usd').textContent = `$${balUsd.toFixed(2)}`;
+            document.getElementById('client-balance-inr').textContent = `≈ ₹${(balUsd * rate).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+            document.getElementById('client-ref-by').textContent = client.referredBy || 'DIRECT';
+            document.getElementById('client-rate-info').textContent = `1 USD = ₹${rate}`;
+            document.getElementById('client-limits-info').textContent = `Min Deposit: $${cms.minDeposit} • Min Withdraw: $${cms.minWithdraw}`;
+
+            const kycColor = client.kycStatus === 'Verified'
+                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                : client.kycStatus === 'Pending'
+                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                    : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+            document.getElementById('client-kyc-badge').innerHTML =
+                `<span class="px-3 py-1 rounded-full text-xs font-bold border ${kycColor}">${client.kycStatus}</span>`;
+
+            document.getElementById('dep-upi').textContent = cms.upiId;
+            document.getElementById('dep-bep20').textContent = cms.bep20Address;
+            document.getElementById('dep-trc20').textContent = cms.trc20Address;
+
+            const myTx = db.transactions.filter(t => t.clientId === client.id);
+            const tbody = document.getElementById('client-tx-tbody');
+            if (myTx.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">No transactions yet.</td></tr>`;
+            } else {
+                tbody.innerHTML = myTx.map(tx => {
+                    const stStyle = tx.status === 'Approved'
+                        ? 'text-emerald-400 bg-emerald-500/10'
+                        : tx.status === 'Pending'
+                            ? 'text-amber-400 bg-amber-500/10'
+                            : 'text-rose-400 bg-rose-500/10';
+                    return `
+                        <tr>
+                            <td class="py-3 px-3"><span class="font-mono font-bold text-white">${tx.id}</span><div class="text-[10px] text-slate-400">${tx.date}</div></td>
+                            <td class="py-3 px-3 font-semibold ${tx.type === 'Deposit' ? 'text-emerald-400' : 'text-amber-400'}">${tx.type}</td>
+                            <td class="py-3 px-3 text-slate-200">${tx.method}</td>
+                            <td class="py-3 px-3 font-mono text-slate-400">${tx.details}</td>
+                            <td class="py-3 px-3 font-mono font-bold text-white">$${Number(tx.amount).toFixed(2)}</td>
+                            <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${stStyle}">${tx.status}</span></td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        function submitDepositRequest(e) {
+            e.preventDefault();
+            const clientId = sessionStorage.getItem(CLIENT_SESSION_KEY);
+            const db = getDB();
+            const client = db.clients.find(c => c.id === clientId);
+            if (!client) return;
+
+            const amount = parseFloat(document.getElementById('dep-amount').value);
+            if (isNaN(amount) || amount < Number(db.cmsSettings.minDeposit || 10)) {
+                return showToast(`Minimum deposit is $${db.cmsSettings.minDeposit || 10}.`, 'error');
+            }
+
+            const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+            db.transactions.unshift({
+                id: 'TX-' + Math.floor(1000 + Math.random() * 9000),
+                clientId: client.id,
+                clientName: client.name,
+                type: 'Deposit',
+                method: document.getElementById('dep-method').value,
+                details: document.getElementById('dep-details').value.trim(),
+                amount,
+                status: 'Pending',
+                date: now
+            });
+
+            setDB(db);
+            e.target.reset();
+            showToast('Deposit request sent to Admin for approval!', 'success');
+            switchClientTab('wallet');
+        }
+
+        function submitWithdrawRequest(e) {
+            e.preventDefault();
+            const clientId = sessionStorage.getItem(CLIENT_SESSION_KEY);
+            const db = getDB();
+            const client = db.clients.find(c => c.id === clientId);
+            if (!client) return;
+
+            const amount = parseFloat(document.getElementById('wd-amount').value);
+            const minWd = Number(db.cmsSettings.minWithdraw || 20);
+            if (isNaN(amount) || amount < minWd) {
+                return showToast(`Minimum withdrawal is $${minWd}.`, 'error');
+            }
+            if (Number(client.balance) < amount) {
+                return showToast('Insufficient wallet balance.', 'error');
+            }
+
+            const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+            db.transactions.unshift({
+                id: 'TX-' + Math.floor(1000 + Math.random() * 9000),
+                clientId: client.id,
+                clientName: client.name,
+                type: 'Withdraw',
+                method: document.getElementById('wd-method').value,
+                details: document.getElementById('wd-details').value.trim(),
+                amount,
+                status: 'Pending',
+                date: now
+            });
+
+            setDB(db);
+            e.target.reset();
+            showToast('Withdrawal request submitted! Awaiting Admin approval.', 'success');
+            switchClientTab('wallet');
+        }
+
+        function submitClientKYC(e) {
+            e.preventDefault();
+            const clientId = sessionStorage.getItem(CLIENT_SESSION_KEY);
+            const db = getDB();
+            const client = db.clients.find(c => c.id === clientId);
+            if (!client) return;
+
+            client.kycDocType = document.getElementById('kyc-doc-type').value;
+            client.kycDocNumber = document.getElementById('kyc-doc-number').value.trim();
+            client.kycStatus = 'Pending';
+
+            setDB(db);
+            showToast('KYC details submitted for Admin verification!', 'success');
+            switchClientTab('wallet');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const ref = params.get('ref');
+            if (ref) {
+                document.getElementById('reg-ref').value = ref.toUpperCase();
+                setAuthMode('register');
+            }
+            checkClientAuth();
+        });
+    </script>
+</body>
+</html>
