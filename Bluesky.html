@@ -1,0 +1,2383 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bluesky ✈️ — Institutional Multi-Asset Trading & Admin Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate950: '#060a13',
+            slate900: '#0b1120',
+            slate850: '#101829',
+            slate800: '#162035',
+            brandBlue: '#2563eb',
+            brandCyan: '#06b6d4',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #04070f;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(6, 182, 212, 0.12) 0%, transparent 45%),
+        linear-gradient(rgba(30, 41, 59, 0.22) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, 0.22) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom thin scrollbars for trading terminal feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #1d4ed8, #0891b2);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes shineSweep {
+      0% { left: -100%; }
+      100% { left: 200%; }
+    }
+    .animate-ticker {
+      display: flex;
+      width: max-content;
+      animation: tickerScroll 32s linear infinite;
+    }
+    .animate-ticker:hover {
+      animation-play-state: paused;
+    }
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(13, 20, 38, 0.92), rgba(8, 13, 26, 0.88));
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .glass-panel:hover {
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+    .btn-shine {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-shine::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+      transform: skewX(-25deg);
+      animation: shineSweep 3.5s infinite;
+    }
+    .price-flash-up {
+      text-shadow: 0 0 12px rgba(16, 185, 129, 0.65);
+    }
+    .price-flash-down {
+      text-shadow: 0 0 12px rgba(244, 63, 94, 0.65);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Top Institutional Header & Live Market Ticker -->
+  <header class="sticky top-0 z-40 bg-[#060b16]/90 backdrop-blur-xl border-b border-cyan-500/20 shadow-lg shadow-black/40">
+    <!-- Top Bar -->
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer group" onclick="switchPortal('client')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-cyan-500 to-teal-400 flex items-center justify-center shadow-lg shadow-cyan-500/30 group-hover:scale-105 transition-transform">
+          <span class="text-xl animate-float">✈️</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold text-lg sm:text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-blue-100 to-cyan-300">Bluesky</span>
+            <span class="text-base">✈️</span>
+            <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gradient-to-r from-blue-500/20 to-cyan-500/20 text-cyan-300 border border-cyan-400/30">Prime ECN</span>
+          </div>
+          <p class="text-[10px] text-slate-400 hidden sm:block leading-none mt-0.5">Forex • Precious Metals • Crypto • Global Indices</p>
+        </div>
+      </div>
+
+      <!-- Live Ticker Strip (Desktop) -->
+      <div class="hidden xl:flex flex-1 mx-6 overflow-hidden relative rounded-xl bg-slate-950/90 border border-slate-800/90 py-2 px-3 shadow-inner">
+        <div id="header-ticker" class="animate-ticker gap-6 items-center text-xs font-mono">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Portal Mode Switcher & User Status -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Market Connection Indicator -->
+        <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-xs font-semibold shadow-sm shadow-emerald-500/10">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span>ECN Live</span>
+        </div>
+
+        <!-- Portal Switch Buttons -->
+        <div class="flex items-center bg-slate-950/90 p-1 rounded-xl border border-slate-800 shadow-inner">
+          <button id="nav-client-btn" onclick="switchPortal('client')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-md shadow-blue-600/30">
+            Client Portal
+          </button>
+          <button id="nav-admin-btn" onclick="switchPortal('admin')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white">
+            Admin Panel
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APPLICATION CONTAINER -->
+  <main id="app-root" class="flex-1 flex flex-col">
+    <!-- Views will be rendered dynamically here -->
+  </main>
+
+  <!-- MODAL OVERLAY (For Admin Forgot Password, Deposit/Withdraw, Trade Edit) -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div id="modal-content" class="glass-panel rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-700/70 relative animate-fadeIn">
+      <!-- Dynamic Modal Body -->
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * BLUESKY ✈️ — CORE STATE, STORAGE & REAL-TIME TRADING ENGINE
+     * ============================================================================
+     */
+
+    const STORAGE_KEY = 'bluesky_trading_platform_v1';
+
+    // Default initial assets across Forex, Metals, Crypto, Indices
+    const INITIAL_SYMBOLS = [
+      // FOREX
+      { symbol: 'EUR/USD', name: 'Euro / US Dollar', category: 'Forex', price: 1.08642, digits: 5, pipSize: 0.0001, contractSize: 100000, spreadPips: 0.8, volatility: 0.00012, bias: 0 },
+      { symbol: 'GBP/USD', name: 'British Pound / US Dollar', category: 'Forex', price: 1.27185, digits: 5, pipSize: 0.0001, contractSize: 100000, spreadPips: 1.1, volatility: 0.00016, bias: 0 },
+      { symbol: 'USD/JPY', name: 'US Dollar / Japanese Yen', category: 'Forex', price: 151.420, digits: 3, pipSize: 0.01, contractSize: 100000, spreadPips: 1.0, volatility: 0.018, bias: 0 },
+      { symbol: 'USD/INR', name: 'US Dollar / Indian Rupee', category: 'Forex', price: 84.385, digits: 3, pipSize: 0.01, contractSize: 100000, spreadPips: 1.5, volatility: 0.009, bias: 0 },
+      // METALS
+      { symbol: 'XAU/USD', name: 'Gold Spot / US Dollar', category: 'Metals', price: 2742.60, digits: 2, pipSize: 0.01, contractSize: 100, spreadPips: 18, volatility: 0.45, bias: 0 },
+      { symbol: 'XAG/USD', name: 'Silver Spot / US Dollar', category: 'Metals', price: 32.845, digits: 3, pipSize: 0.001, contractSize: 5000, spreadPips: 15, volatility: 0.018, bias: 0 },
+      { symbol: 'XPT/USD', name: 'Platinum Spot / US Dollar', category: 'Metals', price: 1014.20, digits: 2, pipSize: 0.01, contractSize: 100, spreadPips: 25, volatility: 0.30, bias: 0 },
+      // CRYPTO
+      { symbol: 'BTC/USD', name: 'Bitcoin / US Dollar', category: 'Crypto', price: 96420.50, digits: 2, pipSize: 1.0, contractSize: 1, spreadPips: 15.0, volatility: 28.0, bias: 0 },
+      { symbol: 'ETH/USD', name: 'Ethereum / US Dollar', category: 'Crypto', price: 3418.75, digits: 2, pipSize: 0.1, contractSize: 10, spreadPips: 1.8, volatility: 2.2, bias: 0 },
+      { symbol: 'USDT/INR', name: 'Tether / Indian Rupee', category: 'Crypto', price: 89.45, digits: 2, pipSize: 0.01, contractSize: 1000, spreadPips: 2.0, volatility: 0.03, bias: 0 },
+      // INDICES
+      { symbol: 'US30', name: 'Dow Jones Industrial 30', category: 'Indices', price: 43890.0, digits: 1, pipSize: 1.0, contractSize: 1, spreadPips: 2.5, volatility: 6.5, bias: 0 },
+      { symbol: 'NAS100', name: 'Nasdaq 100 Tech Index', category: 'Indices', price: 20945.5, digits: 1, pipSize: 1.0, contractSize: 1, spreadPips: 1.8, volatility: 4.8, bias: 0 },
+    ];
+
+    // Default initial state
+    function getDefaultState() {
+      return {
+        adminAuth: {
+          username: 'admin_bluesky',
+          password: 'BlueSky@Admin2026',
+          recoveryEmail: 'admin@blueskytrade.io',
+          recoveryCode: 'BSKY-9921'
+        },
+        clients: [
+          {
+            id: 'CL-1001',
+            name: 'Arjun Mehta',
+            email: 'arjun@demo.com',
+            password: 'demo123',
+            phone: '+91 98765 43210',
+            balance: 10000.00,
+            leverage: 200,
+            status: 'Active',
+            createdAt: new Date(Date.now() - 86400000 * 3).toISOString()
+          }
+        ],
+        positions: [
+          {
+            id: 'TRD-8801',
+            clientId: 'CL-1001',
+            symbol: 'XAU/USD',
+            side: 'BUY',
+            lots: 0.25,
+            openPrice: 2738.40,
+            sl: 2720.00,
+            tp: 2765.00,
+            openedAt: new Date(Date.now() - 3600000).toISOString()
+          }
+        ],
+        pendingOrders: [],
+        tradeHistory: [
+          {
+            id: 'TRD-8790',
+            clientId: 'CL-1001',
+            symbol: 'EUR/USD',
+            side: 'BUY',
+            lots: 0.50,
+            openPrice: 1.08410,
+            closePrice: 1.08590,
+            pnl: 90.00,
+            closedAt: new Date(Date.now() - 7200000).toISOString()
+          }
+        ],
+        transactions: [
+          {
+            id: 'TXN-501',
+            clientId: 'CL-1001',
+            clientName: 'Arjun Mehta',
+            type: 'DEPOSIT',
+            method: 'USDT (BEP20)',
+            amount: 10000.00,
+            reference: '0x94a8f...31e2',
+            status: 'Approved',
+            createdAt: new Date(Date.now() - 86400000 * 3).toISOString()
+          }
+        ],
+        symbols: INITIAL_SYMBOLS
+      };
+    }
+
+    // Load or initialize persistent state
+    let appState = (() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          // Merge missing symbol properties if needed
+          if (!parsed.symbols || parsed.symbols.length === 0) parsed.symbols = INITIAL_SYMBOLS;
+          return parsed;
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+      }
+      const def = getDefaultState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
+      return def;
+    })();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Failed to save state:', e);
+      }
+    }
+
+    // Session UI state (not persisted across reload or kept light)
+    let uiState = {
+      activePortal: 'client', // 'client' | 'admin'
+      loggedInClientId: null, // null -> show client auth screen
+      clientAuthTab: 'login', // 'login' | 'register'
+      isAdminAuthenticated: false,
+      selectedSymbol: 'XAU/USD',
+      selectedCategory: 'All',
+      timeframe: '5M',
+      chartType: 'candle', // 'candle' | 'line'
+      orderType: 'MARKET', // 'MARKET' | 'LIMIT'
+      bottomTab: 'positions', // 'positions' | 'pending' | 'history' | 'wallet'
+      adminTab: 'overview', // 'overview' | 'clients' | 'trades' | 'transactions' | 'market' | 'security'
+    };
+
+    // Historical candle cache per symbol for realistic chart rendering
+    const candleHistoryMap = {};
+
+    function initCandleHistory() {
+      appState.symbols.forEach(sym => {
+        const candles = [];
+        let basePrice = sym.price;
+        const now = Date.now();
+        for (let i = 60; i >= 0; i--) {
+          const change = (Math.random() - 0.49) * sym.volatility * 3.5;
+          const open = basePrice;
+          const close = Number((open + change).toFixed(sym.digits));
+          const high = Number((Math.max(open, close) + Math.random() * sym.volatility * 2).toFixed(sym.digits));
+          const low = Number((Math.min(open, close) - Math.random() * sym.volatility * 2).toFixed(sym.digits));
+          candles.push({
+            time: now - i * 60000,
+            open,
+            high,
+            low,
+            close
+          });
+          basePrice = close;
+        }
+        // Align last candle close with current price
+        candles[candles.length - 1].close = sym.price;
+        candleHistoryMap[sym.symbol] = candles;
+      });
+    }
+    initCandleHistory();
+
+    /**
+     * ============================================================================
+     * HELPER UTILITIES & NOTIFICATIONS
+     * ============================================================================
+     */
+
+    function showToast(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const id = 'toast-' + Date.now() + Math.random();
+      const colors = {
+        success: 'border-emerald-500/50 bg-slate-900/95 text-emerald-400',
+        error: 'border-rose-500/50 bg-slate-900/95 text-rose-400',
+        info: 'border-blue-500/50 bg-slate-900/95 text-blue-400',
+        warning: 'border-amber-500/50 bg-slate-900/95 text-amber-400'
+      };
+      const icons = {
+        success: '✓',
+        error: '✕',
+        info: 'ℹ',
+        warning: '⚠'
+      };
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = `pointer-events-auto p-3.5 rounded-xl border shadow-2xl backdrop-blur-md flex items-start gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `
+        <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">${icons[type]}</div>
+        <div class="flex-1 min-w-0">
+          <p class="text-xs font-bold text-white">${title}</p>
+          <p class="text-xs text-slate-300 mt-0.5 leading-snug">${message}</p>
+        </div>
+      `;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function openModal(htmlContent) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const content = document.getElementById('modal-content');
+      content.innerHTML = htmlContent;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    function formatCurrency(val) {
+      const num = Number(val) || 0;
+      return (num < 0 ? '-$' : '$') + Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function getSymbolObj(symbolStr) {
+      return appState.symbols.find(s => s.symbol === symbolStr) || appState.symbols[0];
+    }
+
+    function getBidAsk(symObj) {
+      const halfSpread = (symObj.spreadPips * symObj.pipSize) / 2;
+      const bid = Number((symObj.price - halfSpread).toFixed(symObj.digits));
+      const ask = Number((symObj.price + halfSpread).toFixed(symObj.digits));
+      return { bid, ask };
+    }
+
+    function calculatePositionPnL(pos) {
+      const symObj = getSymbolObj(pos.symbol);
+      const { bid, ask } = getBidAsk(symObj);
+      const closePrice = pos.side === 'BUY' ? bid : ask;
+      const priceDiff = pos.side === 'BUY' ? (closePrice - pos.openPrice) : (pos.openPrice - closePrice);
+      let rawPnl = priceDiff * pos.lots * symObj.contractSize;
+      // Convert JPY or INR quoted pairs roughly to USD account currency
+      if (pos.symbol.endsWith('/JPY')) rawPnl = rawPnl / symObj.price;
+      if (pos.symbol.endsWith('/INR')) rawPnl = rawPnl / symObj.price;
+      return Number(rawPnl.toFixed(2));
+    }
+
+    function calculateRequiredMargin(symObj, lots, leverage) {
+      let notionalUSD = lots * symObj.contractSize * symObj.price;
+      if (symObj.symbol.startsWith('USD/')) {
+        notionalUSD = lots * symObj.contractSize;
+      } else if (symObj.symbol.endsWith('/INR')) {
+        notionalUSD = (lots * symObj.contractSize * symObj.price) / 84.5;
+      }
+      return Number((notionalUSD / (leverage || 100)).toFixed(2));
+    }
+
+    function getClientMetrics(client) {
+      const clientPositions = appState.positions.filter(p => p.clientId === client.id);
+      let floatingPnL = 0;
+      let usedMargin = 0;
+      clientPositions.forEach(pos => {
+        floatingPnL += calculatePositionPnL(pos);
+        const symObj = getSymbolObj(pos.symbol);
+        usedMargin += calculateRequiredMargin(symObj, pos.lots, client.leverage);
+      });
+      const equity = Number((client.balance + floatingPnL).toFixed(2));
+      const freeMargin = Number((equity - usedMargin).toFixed(2));
+      const marginLevel = usedMargin > 0 ? Number(((equity / usedMargin) * 100).toFixed(1)) : 0;
+      return {
+        balance: client.balance,
+        floatingPnL: Number(floatingPnL.toFixed(2)),
+        equity,
+        usedMargin: Number(usedMargin.toFixed(2)),
+        freeMargin,
+        marginLevel,
+        positions: clientPositions
+      };
+    }
+
+    /**
+     * ============================================================================
+     * REAL-TIME PRICE TICKING ENGINE
+     * ============================================================================
+     */
+    let tickCounter = 0;
+
+    function runMarketTick() {
+      tickCounter++;
+      let stateChanged = false;
+
+      appState.symbols.forEach(sym => {
+        // Random walk + optional admin bias
+        const randomStep = (Math.random() - 0.5) * 2 * sym.volatility;
+        const biasStep = (sym.bias || 0) * sym.pipSize * 0.25;
+        let nextPrice = sym.price + randomStep + biasStep;
+        if (nextPrice <= sym.pipSize) nextPrice = sym.price;
+        sym.prevPrice = sym.price;
+        sym.price = Number(nextPrice.toFixed(sym.digits));
+
+        // Update latest candle
+        const candles = candleHistoryMap[sym.symbol];
+        if (candles && candles.length > 0) {
+          const last = candles[candles.length - 1];
+          last.close = sym.price;
+          if (sym.price > last.high) last.high = sym.price;
+          if (sym.price < last.low) last.low = sym.price;
+          if (tickCounter % 15 === 0) {
+            candles.push({
+              time: Date.now(),
+              open: sym.price,
+              high: sym.price,
+              low: sym.price,
+              close: sym.price
+            });
+            if (candles.length > 80) candles.shift();
+          }
+        }
+      });
+
+      // Check Pending Limit Orders execution
+      for (let i = appState.pendingOrders.length - 1; i >= 0; i--) {
+        const ord = appState.pendingOrders[i];
+        const symObj = getSymbolObj(ord.symbol);
+        const { bid, ask } = getBidAsk(symObj);
+        const triggered = (ord.side === 'BUY' && ask <= ord.targetPrice) || (ord.side === 'SELL' && bid >= ord.targetPrice);
+        if (triggered) {
+          appState.positions.unshift({
+            id: 'TRD-' + Math.floor(1000 + Math.random() * 9000),
+            clientId: ord.clientId,
+            symbol: ord.symbol,
+            side: ord.side,
+            lots: ord.lots,
+            openPrice: ord.side === 'BUY' ? ask : bid,
+            sl: ord.sl,
+            tp: ord.tp,
+            openedAt: new Date().toISOString()
+          });
+          appState.pendingOrders.splice(i, 1);
+          stateChanged = true;
+          showToast('Limit Order Filled', `${ord.side} ${ord.lots} ${ord.symbol} triggered at market.`, 'success');
+        }
+      }
+
+      // Check Stop Loss / Take Profit auto-close on open positions
+      for (let i = appState.positions.length - 1; i >= 0; i--) {
+        const pos = appState.positions[i];
+        const symObj = getSymbolObj(pos.symbol);
+        const { bid, ask } = getBidAsk(symObj);
+        const currentClose = pos.side === 'BUY' ? bid : ask;
+        let closeReason = null;
+
+        if (pos.sl && pos.sl > 0) {
+          if (pos.side === 'BUY' && currentClose <= pos.sl) closeReason = 'Stop Loss';
+          if (pos.side === 'SELL' && currentClose >= pos.sl) closeReason = 'Stop Loss';
+        }
+        if (pos.tp && pos.tp > 0) {
+          if (pos.side === 'BUY' && currentClose >= pos.tp) closeReason = 'Take Profit';
+          if (pos.side === 'SELL' && currentClose <= pos.tp) closeReason = 'Take Profit';
+        }
+
+        if (closeReason) {
+          const pnl = calculatePositionPnL(pos);
+          const client = appState.clients.find(c => c.id === pos.clientId);
+          if (client) {
+            client.balance = Number((client.balance + pnl).toFixed(2));
+          }
+          appState.tradeHistory.unshift({
+            id: pos.id,
+            clientId: pos.clientId,
+            symbol: pos.symbol,
+            side: pos.side,
+            lots: pos.lots,
+            openPrice: pos.openPrice,
+            closePrice: currentClose,
+            pnl,
+            reason: closeReason,
+            closedAt: new Date().toISOString()
+          });
+          appState.positions.splice(i, 1);
+          stateChanged = true;
+          if (uiState.loggedInClientId === pos.clientId) {
+            showToast(`${closeReason} Hit`, `${pos.symbol} closed (${pnl >= 0 ? '+' : ''}${formatCurrency(pnl)})`, pnl >= 0 ? 'success' : 'warning');
+          }
+        }
+      }
+
+      if (stateChanged || tickCounter % 5 === 0) {
+        saveState();
+      }
+
+      updateLiveDOMValues();
+    }
+
+    // Fast non-destructive DOM updates every 850ms so user inputs aren't interrupted
+    function updateLiveDOMValues() {
+      // 1. Update Header Ticker
+      const tickerEl = document.getElementById('header-ticker');
+      if (tickerEl) {
+        const itemsHtml = appState.symbols.slice(0, 8).map(s => {
+          const isUp = !s.prevPrice || s.price >= s.prevPrice;
+          return `
+            <span class="inline-flex items-center gap-2 cursor-pointer hover:text-white" onclick="selectSymbol('${s.symbol}')">
+              <span class="font-bold text-slate-200">${s.symbol}</span>
+              <span class="${isUp ? 'text-emerald-400' : 'text-rose-400'}">${s.price.toFixed(s.digits)}</span>
+            </span>
+          `;
+        }).join('<span class="text-slate-700">|</span>');
+        tickerEl.innerHTML = itemsHtml + '<span class="text-slate-700 mx-4">|</span>' + itemsHtml;
+      }
+
+      // 2. If in Client Terminal
+      if (uiState.activePortal === 'client' && uiState.loggedInClientId) {
+        // Update Watchlist prices
+        appState.symbols.forEach(s => {
+          const { bid, ask } = getBidAsk(s);
+          const isUp = !s.prevPrice || s.price >= s.prevPrice;
+          const bidEl = document.getElementById(`wl-bid-${s.symbol}`);
+          const askEl = document.getElementById(`wl-ask-${s.symbol}`);
+          if (bidEl) {
+            bidEl.textContent = bid.toFixed(s.digits);
+            bidEl.className = `font-mono text-xs font-bold transition-colors ${isUp ? 'text-emerald-400 price-flash-up' : 'text-rose-400 price-flash-down'}`;
+          }
+          if (askEl) {
+            askEl.textContent = ask.toFixed(s.digits);
+            askEl.className = `font-mono text-xs font-bold transition-colors ${isUp ? 'text-emerald-400 price-flash-up' : 'text-rose-400 price-flash-down'}`;
+          }
+        });
+
+        // Update Selected Symbol Header & Order Buttons
+        const activeSym = getSymbolObj(uiState.selectedSymbol);
+        const { bid, ask } = getBidAsk(activeSym);
+        const activePriceEl = document.getElementById('chart-active-price');
+        const buyBtnPriceEl = document.getElementById('order-buy-price');
+        const sellBtnPriceEl = document.getElementById('order-sell-price');
+        const spreadBadgeEl = document.getElementById('order-spread-badge');
+
+        if (activePriceEl) activePriceEl.textContent = activeSym.price.toFixed(activeSym.digits);
+        if (buyBtnPriceEl) buyBtnPriceEl.textContent = ask.toFixed(activeSym.digits);
+        if (sellBtnPriceEl) sellBtnPriceEl.textContent = bid.toFixed(activeSym.digits);
+        if (spreadBadgeEl) spreadBadgeEl.textContent = `Spread: ${activeSym.spreadPips} pips`;
+
+        // Redraw Chart Canvas
+        drawTradingChart();
+
+        // Update Account Metrics Ribbon
+        const client = appState.clients.find(c => c.id === uiState.loggedInClientId);
+        if (client) {
+          const m = getClientMetrics(client);
+          const balEl = document.getElementById('metric-balance');
+          const eqEl = document.getElementById('metric-equity');
+          const pnlEl = document.getElementById('metric-pnl');
+          const marginEl = document.getElementById('metric-margin');
+          const freeEl = document.getElementById('metric-free');
+
+          if (balEl) balEl.textContent = formatCurrency(m.balance);
+          if (eqEl) eqEl.textContent = formatCurrency(m.equity);
+          if (pnlEl) {
+            pnlEl.textContent = (m.floatingPnL >= 0 ? '+' : '') + formatCurrency(m.floatingPnL);
+            pnlEl.className = `font-mono text-xs sm:text-sm font-bold ${m.floatingPnL >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+          }
+          if (marginEl) marginEl.textContent = formatCurrency(m.usedMargin);
+          if (freeEl) freeEl.textContent = formatCurrency(m.freeMargin);
+
+          // Update Live Positions Table rows if visible
+          if (uiState.bottomTab === 'positions') {
+            m.positions.forEach(pos => {
+              const symObj = getSymbolObj(pos.symbol);
+              const { bid: pBid, ask: pAsk } = getBidAsk(symObj);
+              const curPrice = pos.side === 'BUY' ? pBid : pAsk;
+              const livePnl = calculatePositionPnL(pos);
+              const curEl = document.getElementById(`pos-cur-${pos.id}`);
+              const pnlCell = document.getElementById(`pos-pnl-${pos.id}`);
+              if (curEl) curEl.textContent = curPrice.toFixed(symObj.digits);
+              if (pnlCell) {
+                pnlCell.textContent = (livePnl >= 0 ? '+' : '') + formatCurrency(livePnl);
+                pnlCell.className = `px-3 py-2.5 font-mono font-bold text-xs ${livePnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+              }
+            });
+          }
+        }
+      }
+
+      // 3. If in Admin Panel Live Trades or Overview
+      if (uiState.activePortal === 'admin' && uiState.isAdminAuthenticated) {
+        if (uiState.adminTab === 'trades') {
+          appState.positions.forEach(pos => {
+            const symObj = getSymbolObj(pos.symbol);
+            const { bid: pBid, ask: pAsk } = getBidAsk(symObj);
+            const curPrice = pos.side === 'BUY' ? pBid : pAsk;
+            const livePnl = calculatePositionPnL(pos);
+            const curEl = document.getElementById(`adm-pos-cur-${pos.id}`);
+            const pnlCell = document.getElementById(`adm-pos-pnl-${pos.id}`);
+            if (curEl) curEl.textContent = curPrice.toFixed(symObj.digits);
+            if (pnlCell) {
+              pnlCell.textContent = (livePnl >= 0 ? '+' : '') + formatCurrency(livePnl);
+              pnlCell.className = `px-4 py-3 font-mono font-bold text-xs ${livePnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            }
+          });
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * HTML5 CANVAS INTERACTIVE REAL-TIME CHART ENGINE (WITH HOVER CROSSHAIR)
+     * ============================================================================
+     */
+    let chartMousePos = null;
+
+    function attachChartEvents() {
+      const canvas = document.getElementById('trading-chart-canvas');
+      if (!canvas || canvas.dataset.eventsAttached) return;
+      canvas.dataset.eventsAttached = 'true';
+
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        chartMousePos = {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+        drawTradingChart();
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        chartMousePos = null;
+        drawTradingChart();
+      });
+    }
+
+    function drawTradingChart() {
+      const canvas = document.getElementById('trading-chart-canvas');
+      if (!canvas) return;
+      attachChartEvents();
+      const parent = canvas.parentElement;
+      if (!parent) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = parent.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const width = rect.width;
+      const height = rect.height;
+      const symObj = getSymbolObj(uiState.selectedSymbol);
+      // Clear background with subtle gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, '#070c18');
+      bgGrad.addColorStop(1, '#040811');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      const padRight = 72;
+      const padBottom = 24;
+      const padTop = 16;
+      const chartW = width - padRight;
+      const chartH = height - padTop - padBottom;
+
+      // Calculate Min/Max price range
+      const visibleCandles = candles.slice(-48);
+      let minP = Infinity;
+      let maxP = -Infinity;
+      visibleCandles.forEach(c => {
+        if (c.low < minP) minP = c.low;
+        if (c.high > maxP) maxP = c.high;
+      });
+      const range = (maxP - minP) || symObj.pipSize * 10;
+      minP -= range * 0.12;
+      maxP += range * 0.12;
+      const totalRange = maxP - minP;
+
+      const priceToY = (p) => padTop + chartH - ((p - minP) / totalRange) * chartH;
+
+      // Draw Horizontal Grid & Right Price Axis
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'left';
+
+      const gridSteps = 5;
+      for (let i = 0; i <= gridSteps; i++) {
+        const pVal = minP + (totalRange / gridSteps) * i;
+        const y = priceToY(pVal);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(chartW, y);
+        ctx.stroke();
+
+        ctx.fillText(pVal.toFixed(symObj.digits), chartW + 6, y + 3);
+      }
+
+      // Draw Vertical Grid
+      const stepX = chartW / visibleCandles.length;
+      for (let i = 0; i < visibleCandles.length; i += 8) {
+        const x = i * stepX + stepX / 2;
+        ctx.beginPath();
+        ctx.moveTo(x, padTop);
+        ctx.lineTo(x, padTop + chartH);
+        ctx.stroke();
+
+        const d = new Date(visibleCandles[i].time);
+        const timeLabel = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        ctx.fillText(timeLabel, x - 14, height - 7);
+      }
+
+      // Draw Chart Data (Candlestick or Smooth Area Line)
+      if (uiState.chartType === 'line') {
+        ctx.beginPath();
+        visibleCandles.forEach((c, idx) => {
+          const x = idx * stepX + stepX / 2;
+          const y = priceToY(c.close);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Gradient Fill under line
+        const lastX = (visibleCandles.length - 1) * stepX + stepX / 2;
+        ctx.lineTo(lastX, padTop + chartH);
+        ctx.lineTo(stepX / 2, padTop + chartH);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
+        grad.addColorStop(0, 'rgba(59, 130, 246, 0.28)');
+        grad.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+      } else {
+        // Candlesticks
+        const candleW = Math.max(3, stepX * 0.62);
+        visibleCandles.forEach((c, idx) => {
+          const x = idx * stepX + stepX / 2;
+          const isBull = c.close >= c.open;
+          const color = isBull ? '#10b981' : '#f43f5e';
+
+          // Wick
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x, priceToY(c.high));
+          ctx.lineTo(x, priceToY(c.low));
+          ctx.stroke();
+
+          // Body
+          const yOpen = priceToY(c.open);
+          const yClose = priceToY(c.close);
+          const bodyTop = Math.min(yOpen, yClose);
+          const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
+          ctx.fillStyle = color;
+          ctx.fillRect(x - candleW / 2, bodyTop, candleW, bodyH);
+        });
+      }
+
+      // Draw Open Position Entry Lines on Chart
+      if (uiState.loggedInClientId) {
+        const myPos = appState.positions.filter(p => p.clientId === uiState.loggedInClientId && p.symbol === symObj.symbol);
+        myPos.forEach(p => {
+          const yPos = priceToY(p.openPrice);
+          if (yPos >= padTop && yPos <= padTop + chartH) {
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = p.side === 'BUY' ? '#34d399' : '#fb7185';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(0, yPos);
+            ctx.lineTo(chartW, yPos);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = p.side === 'BUY' ? '#065f46' : '#881337';
+            ctx.fillRect(8, yPos - 9, 96, 16);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 9px JetBrains Mono, monospace';
+            ctx.fillText(`${p.side} ${p.lots} @ ${p.openPrice}`, 12, yPos + 2);
+          }
+        });
+      }
+
+      // Current Live Price Line & Tag on Right Axis
+      const curY = priceToY(symObj.price);
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, curY);
+      ctx.lineTo(chartW, curY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.roundRect(chartW + 2, curY - 9, padRight - 4, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px JetBrains Mono, monospace';
+      ctx.fillText(symObj.price.toFixed(symObj.digits), chartW + 6, curY + 3.5);
+
+      // Interactive Hover Crosshair & Price Readout
+      if (chartMousePos && chartMousePos.x >= 0 && chartMousePos.x <= chartW && chartMousePos.y >= padTop && chartMousePos.y <= padTop + chartH) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 1;
+
+        // Vertical line
+        ctx.beginPath();
+        ctx.moveTo(chartMousePos.x, padTop);
+        ctx.lineTo(chartMousePos.x, padTop + chartH);
+        ctx.stroke();
+
+        // Horizontal line
+        ctx.beginPath();
+        ctx.moveTo(0, chartMousePos.y);
+        ctx.lineTo(chartW, chartMousePos.y);
+        ctx.stroke();
+
+        // Hover Price Tag on Right Axis
+        const hoverPrice = maxP - ((chartMousePos.y - padTop) / chartH) * totalRange;
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(chartW + 2, chartMousePos.y - 9, padRight - 4, 18, 4);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 10px JetBrains Mono, monospace';
+        ctx.fillText(hoverPrice.toFixed(symObj.digits), chartW + 6, chartMousePos.y + 3.5);
+        ctx.restore();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * NAVIGATION & PORTAL SWITCHING
+     * ============================================================================
+     */
+    function switchPortal(portal) {
+      uiState.activePortal = portal;
+      const clientBtn = document.getElementById('nav-client-btn');
+      const adminBtn = document.getElementById('nav-admin-btn');
+
+      if (portal === 'client') {
+        clientBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-md shadow-blue-600/30';
+        adminBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white';
+      } else {
+        adminBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-600/30';
+        clientBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white';
+      }
+      renderApp();
+    }
+
+    function renderApp() {
+      const root = document.getElementById('app-root');
+      if (uiState.activePortal === 'client') {
+        if (!uiState.loggedInClientId) {
+          root.innerHTML = renderClientAuthView();
+        } else {
+          const client = appState.clients.find(c => c.id === uiState.loggedInClientId);
+          if (!client || client.status === 'Suspended') {
+            uiState.loggedInClientId = null;
+            showToast('Access Restricted', 'Account is inactive or suspended. Contact Bluesky Support.', 'error');
+            root.innerHTML = renderClientAuthView();
+            return;
+          }
+          root.innerHTML = renderClientTradingTerminal(client);
+          setTimeout(drawTradingChart, 30);
+        }
+      } else {
+        if (!uiState.isAdminAuthenticated) {
+          root.innerHTML = renderAdminLoginView();
+        } else {
+          root.innerHTML = renderAdminDashboardView();
+        }
+      }
+      updateLiveDOMValues();
+    }
+
+    /**
+     * ============================================================================
+     * 1. CLIENT PORTAL — LOGIN & CREATE ACCOUNT VIEW
+     * ============================================================================
+     */
+    function setClientAuthTab(tab) {
+      uiState.clientAuthTab = tab;
+      renderApp();
+    }
+
+    function handleClientLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('client-login-email').value.trim().toLowerCase();
+      const password = document.getElementById('client-login-password').value;
+
+      const client = appState.clients.find(c => c.email.toLowerCase() === email && c.password === password);
+      if (!client) {
+        showToast('Authentication Failed', 'Invalid client email or password.', 'error');
+        return;
+      }
+      if (client.status === 'Suspended') {
+        showToast('Account Suspended', 'Your trading account has been suspended by Admin.', 'error');
+        return;
+      }
+
+      uiState.loggedInClientId = client.id;
+      showToast(`Welcome back, ${client.name}`, 'Connected to Bluesky ✈️ Prime Liquidity Server.', 'success');
+      renderApp();
+    }
+
+    function handleClientRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const accountType = document.getElementById('reg-account-type').value;
+
+      if (appState.clients.some(c => c.email.toLowerCase() === email)) {
+        showToast('Email Exists', 'An account with this email already exists. Please login.', 'warning');
+        return;
+      }
+
+      const initialBonus = accountType === 'demo' ? 10000.00 : 500.00;
+      const newClient = {
+        id: 'CL-' + Math.floor(1002 + Math.random() * 8990),
+        name,
+        email,
+        password,
+        phone: phone || '+91 90000 00000',
+        balance: initialBonus,
+        leverage: 200,
+        status: 'Active',
+        createdAt: new Date().toISOString()
+      };
+
+      appState.clients.unshift(newClient);
+      appState.transactions.unshift({
+        id: 'TXN-' + Math.floor(600 + Math.random() * 9000),
+        clientId: newClient.id,
+        clientName: newClient.name,
+        type: 'DEPOSIT',
+        method: accountType === 'demo' ? 'Practice Credit' : 'Welcome Instant Credit',
+        amount: initialBonus,
+        reference: 'AUTO-INIT',
+        status: 'Approved',
+        createdAt: new Date().toISOString()
+      });
+
+      saveState();
+      uiState.loggedInClientId = newClient.id;
+      showToast('Account Created!', `Welcome to Bluesky ✈️! Credited ${formatCurrency(initialBonus)} to start trading.`, 'success');
+      renderApp();
+    }
+
+    function quickFillDemoClient() {
+      const emailInput = document.getElementById('client-login-email');
+      const passInput = document.getElementById('client-login-password');
+      if (emailInput && passInput) {
+        emailInput.value = 'arjun@demo.com';
+        passInput.value = 'demo123';
+      }
+    }
+
+    function clientLogout() {
+      uiState.loggedInClientId = null;
+      showToast('Logged Out', 'You have safely exited your trading session.', 'info');
+      renderApp();
+    }
+
+    function renderClientAuthView() {
+      const isLogin = uiState.clientAuthTab === 'login';
+      return `
+        <div class="flex-1 flex items-center justify-center p-4 sm:p-8 relative overflow-hidden">
+          <!-- Ambient Glows -->
+          <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+          <div class="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+            <!-- Left Hero Info -->
+            <div class="lg:col-span-6 space-y-5 text-center lg:text-left">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-400 text-xs font-semibold">
+                <span>✈️</span> Institutional Multi-Asset Execution
+              </div>
+              <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight">
+                Trade Global <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">Forex, Gold & Crypto</span> in Real Time.
+              </h1>
+              <p class="text-slate-400 text-sm sm:text-base leading-relaxed max-w-xl mx-auto lg:mx-0">
+                Experience zero-latency execution, micro-lot precision starting at 0.01 lots, ultra-tight ECN spreads, and instant portfolio management on Bluesky ✈️.
+              </p>
+              <div class="grid grid-cols-3 gap-3 pt-2 max-w-md mx-auto lg:mx-0">
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <p class="text-lg font-bold text-white font-mono">0.0 Pips</p>
+                  <p class="text-[11px] text-slate-400">Raw ECN Spreads</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <p class="text-lg font-bold text-cyan-400 font-mono">1:500</p>
+                  <p class="text-[11px] text-slate-400">Flexible Leverage</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <p class="text-lg font-bold text-emerald-400 font-mono">&lt;12ms</p>
+                  <p class="text-[11px] text-slate-400">Order Execution</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Auth Card -->
+            <div class="lg:col-span-6">
+              <div class="glass-panel rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-800">
+                <!-- Toggle Login / Create Account -->
+                <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950 border border-slate-800 mb-6">
+                  <button onclick="setClientAuthTab('login')" class="py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${isLogin ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}">
+                    Client Login
+                  </button>
+                  <button onclick="setClientAuthTab('register')" class="py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${!isLogin ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}">
+                    Create Account
+                  </button>
+                </div>
+
+                ${isLogin ? `
+                  <form onsubmit="handleClientLogin(event)" class="space-y-4">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-300 mb-1.5">Email Address</label>
+                      <input id="client-login-email" type="email" required placeholder="trader@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
+                      <input id="client-login-password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500" />
+                    </div>
+                    <button type="submit" class="btn-shine w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 transition-all">
+                      Enter Trading Terminal ✈️
+                    </button>
+                    <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                      <span class="text-slate-400">Want instant test access?</span>
+                      <button type="button" onclick="quickFillDemoClient()" class="text-cyan-400 hover:text-cyan-300 font-semibold underline">
+                        Fill Demo Trader
+                      </button>
+                    </div>
+                  </form>
+                ` : `
+                  <form onsubmit="handleClientRegister(event)" class="space-y-3.5">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+                      <input id="reg-name" type="text" required placeholder="Enter your full name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500" />
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Email Address</label>
+                        <input id="reg-email" type="email" required placeholder="you@domain.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Phone Number</label>
+                        <input id="reg-phone" type="tel" placeholder="+91 98765 43210" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500" />
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Create Password</label>
+                        <input id="reg-password" type="password" required minlength="4" placeholder="Min 4 characters" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Account Tier</label>
+                        <select id="reg-account-type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500">
+                          <option value="demo">ECN Practice ($10,000)</option>
+                          <option value="live">Live Standard ($500 Bonus)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <button type="submit" class="btn-shine w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-500 to-cyan-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 transition-all mt-2">
+                      Create Client Account & Launch ✈️
+                    </button>
+                  </form>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * 2. CLIENT TRADING TERMINAL (FOREX, METALS, CRYPTO, INDICES)
+     * ============================================================================
+     */
+    function selectSymbol(symbolStr) {
+      uiState.selectedSymbol = symbolStr;
+      renderApp();
+    }
+
+    function selectCategory(cat) {
+      uiState.selectedCategory = cat;
+      renderApp();
+    }
+
+    function setChartType(type) {
+      uiState.chartType = type;
+      renderApp();
+    }
+
+    function setTimeframe(tf) {
+      uiState.timeframe = tf;
+      renderApp();
+    }
+
+    function setOrderType(type) {
+      uiState.orderType = type;
+      renderApp();
+    }
+
+    function setBottomTab(tab) {
+      uiState.bottomTab = tab;
+      renderApp();
+    }
+
+    function adjustLotSize(delta) {
+      const input = document.getElementById('order-lots-input');
+      if (!input) return;
+      let val = parseFloat(input.value) || 0.01;
+      val = Math.max(0.01, Number((val + delta).toFixed(2)));
+      input.value = val;
+    }
+
+    function executeClientOrder(side) {
+      const client = appState.clients.find(c => c.id === uiState.loggedInClientId);
+      if (!client) return;
+
+      const symObj = getSymbolObj(uiState.selectedSymbol);
+      const lots = parseFloat(document.getElementById('order-lots-input').value);
+      const sl = parseFloat(document.getElementById('order-sl-input').value) || 0;
+      const tp = parseFloat(document.getElementById('order-tp-input').value) || 0;
+
+      if (!lots || lots < 0.01) {
+        showToast('Invalid Volume', 'Minimum trade volume is 0.01 lots.', 'error');
+        return;
+      }
+
+      const metrics = getClientMetrics(client);
+      const reqMargin = calculateRequiredMargin(symObj, lots, client.leverage);
+
+      if (reqMargin > metrics.freeMargin) {
+        showToast('Insufficient Free Margin', `Required: ${formatCurrency(reqMargin)} | Available: ${formatCurrency(metrics.freeMargin)}`, 'error');
+        return;
+      }
+
+      const { bid, ask } = getBidAsk(symObj);
+
+      if (uiState.orderType === 'LIMIT') {
+        const targetPrice = parseFloat(document.getElementById('order-limit-price').value);
+        if (!targetPrice || targetPrice <= 0) {
+          showToast('Invalid Limit Price', 'Please enter a valid target limit price.', 'error');
+          return;
+        }
+        appState.pendingOrders.unshift({
+          id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
+          clientId: client.id,
+          symbol: symObj.symbol,
+          side,
+          lots,
+          targetPrice: Number(targetPrice.toFixed(symObj.digits)),
+          sl,
+          tp,
+          createdAt: new Date().toISOString()
+        });
+        saveState();
+        showToast('Pending Order Placed', `${side} Limit ${lots} ${symObj.symbol} @ ${targetPrice}`, 'info');
+        renderApp();
+        return;
+      }
+
+      // Market Order Execution
+      const entryPrice = side === 'BUY' ? ask : bid;
+      appState.positions.unshift({
+        id: 'TRD-' + Math.floor(1000 + Math.random() * 9000),
+        clientId: client.id,
+        symbol: symObj.symbol,
+        side,
+        lots,
+        openPrice: entryPrice,
+        sl,
+        tp,
+        openedAt: new Date().toISOString()
+      });
+
+      saveState();
+      showToast(`${side} Order Executed`, `${lots} Lots ${symObj.symbol} @ ${entryPrice.toFixed(symObj.digits)}`, 'success');
+      renderApp();
+    }
+
+    function closeClientPosition(posId) {
+      const idx = appState.positions.findIndex(p => p.id === posId);
+      if (idx === -1) return;
+      const pos = appState.positions[idx];
+      const symObj = getSymbolObj(pos.symbol);
+      const { bid, ask } = getBidAsk(symObj);
+      const closePrice = pos.side === 'BUY' ? bid : ask;
+      const pnl = calculatePositionPnL(pos);
+
+      const client = appState.clients.find(c => c.id === pos.clientId);
+      if (client) {
+        client.balance = Number((client.balance + pnl).toFixed(2));
+      }
+
+      appState.tradeHistory.unshift({
+        id: pos.id,
+        clientId: pos.clientId,
+        symbol: pos.symbol,
+        side: pos.side,
+        lots: pos.lots,
+        openPrice: pos.openPrice,
+        closePrice,
+        pnl,
+        reason: 'Manual Close',
+        closedAt: new Date().toISOString()
+      });
+
+      appState.positions.splice(idx, 1);
+      saveState();
+      showToast('Position Closed', `${pos.symbol} settled at ${closePrice.toFixed(symObj.digits)} (${pnl >= 0 ? '+' : ''}${formatCurrency(pnl)})`, pnl >= 0 ? 'success' : 'info');
+      renderApp();
+    }
+
+    function cancelPendingOrder(ordId) {
+      const idx = appState.pendingOrders.findIndex(o => o.id === ordId);
+      if (idx !== -1) {
+        appState.pendingOrders.splice(idx, 1);
+        saveState();
+        showToast('Order Cancelled', 'Pending limit order removed.', 'info');
+        renderApp();
+      }
+    }
+
+    function handleClientWalletRequest(e, type) {
+      e.preventDefault();
+      const client = appState.clients.find(c => c.id === uiState.loggedInClientId);
+      if (!client) return;
+
+      const amount = parseFloat(document.getElementById('wallet-amount').value);
+      const method = document.getElementById('wallet-method').value;
+      const reference = document.getElementById('wallet-ref').value.trim() || 'Direct Request';
+
+      if (!amount || amount < 10) {
+        showToast('Invalid Amount', 'Minimum amount is $10.00.', 'error');
+        return;
+      }
+
+      if (type === 'WITHDRAW' && amount > client.balance) {
+        showToast('Insufficient Balance', 'Withdrawal amount exceeds your available balance.', 'error');
+        return;
+      }
+
+      appState.transactions.unshift({
+        id: 'TXN-' + Math.floor(1000 + Math.random() * 9000),
+        clientId: client.id,
+        clientName: client.name,
+        type,
+        method,
+        amount,
+        reference,
+        status: 'Pending',
+        createdAt: new Date().toISOString()
+      });
+
+      saveState();
+      closeModal();
+      showToast(`${type === 'DEPOSIT' ? 'Deposit' : 'Withdrawal'} Submitted`, `Request for ${formatCurrency(amount)} sent to Bluesky Admin for approval.`, 'success');
+      renderApp();
+    }
+
+    function openWalletModal(type) {
+      const isDep = type === 'DEPOSIT';
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <span>${isDep ? '📥' : '📤'}</span> ${isDep ? 'Deposit Funds' : 'Withdraw Funds'}
+          </h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+        </div>
+        <form onsubmit="handleClientWalletRequest(event, '${type}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Payment Method</label>
+            <select id="wallet-method" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm">
+              <option value="USDT (BEP20 / TRC20)">USDT (BEP20 / TRC20)</option>
+              <option value="UPI Instant Transfer">UPI Instant Transfer</option>
+              <option value="Bank Wire (IMPS/NEFT)">Bank Wire (IMPS/NEFT)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Amount (USD)</label>
+            <input id="wallet-amount" type="number" step="0.01" min="10" required placeholder="500.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">${isDep ? 'Transaction Hash / UTR Reference' : 'Wallet Address / UPI ID / Account No.'}</label>
+            <input id="wallet-ref" type="text" required placeholder="${isDep ? 'Enter UTR or TxID' : 'Enter destination address'}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+          </div>
+          <p class="text-[11px] text-slate-400 bg-slate-900/90 p-2.5 rounded-lg border border-slate-800">
+            Note: Requests appear immediately in the Bluesky ✈️ Admin Panel for instant verification & settlement.
+          </p>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl ${isDep ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-blue-600 hover:bg-blue-500'} text-white text-xs font-bold">
+              Submit Request
+            </button>
+          </div>
+        </form>
+      `);
+    }
+
+    function renderClientTradingTerminal(client) {
+      const m = getClientMetrics(client);
+      const activeSym = getSymbolObj(uiState.selectedSymbol);
+      const { bid, ask } = getBidAsk(activeSym);
+      const categories = ['All', 'Forex', 'Metals', 'Crypto', 'Indices'];
+      const filteredSymbols = uiState.selectedCategory === 'All'
+        ? appState.symbols
+        : appState.symbols.filter(s => s.category === uiState.selectedCategory);
+
+      const clientHistory = appState.tradeHistory.filter(h => h.clientId === client.id);
+      const clientPending = appState.pendingOrders.filter(o => o.clientId === client.id);
+      const clientTxns = appState.transactions.filter(t => t.clientId === client.id);
+
+      return `
+        <div class="flex-1 flex flex-col max-w-[1600px] w-full mx-auto px-2 sm:px-4 py-2.5 gap-2.5">
+          
+          <!-- ACCOUNT METRICS RIBBON -->
+          <div class="glass-panel rounded-xl px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-xs">
+                ${client.name.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs sm:text-sm font-bold text-white">${client.name}</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${client.id}</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400">1:${client.leverage}</span>
+                </div>
+                <p class="text-[11px] text-slate-400">${client.email}</p>
+              </div>
+            </div>
+
+            <!-- Live Financial Metrics -->
+            <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+              <div>
+                <p class="text-[10px] uppercase tracking-wider text-slate-400">Balance</p>
+                <p id="metric-balance" class="font-mono text-xs sm:text-sm font-bold text-white">${formatCurrency(m.balance)}</p>
+              </div>
+              <div>
+                <p class="text-[10px] uppercase tracking-wider text-slate-400">Equity</p>
+                <p id="metric-equity" class="font-mono text-xs sm:text-sm font-bold text-white">${formatCurrency(m.equity)}</p>
+              </div>
+              <div>
+                <p class="text-[10px] uppercase tracking-wider text-slate-400">Floating P&L</p>
+                <p id="metric-pnl" class="font-mono text-xs sm:text-sm font-bold ${m.floatingPnL >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${(m.floatingPnL >= 0 ? '+' : '') + formatCurrency(m.floatingPnL)}</p>
+              </div>
+              <div class="hidden sm:block">
+                <p class="text-[10px] uppercase tracking-wider text-slate-400">Used Margin</p>
+                <p id="metric-margin" class="font-mono text-xs sm:text-sm font-semibold text-slate-300">${formatCurrency(m.usedMargin)}</p>
+              </div>
+              <div class="hidden md:block">
+                <p class="text-[10px] uppercase tracking-wider text-slate-400">Free Margin</p>
+                <p id="metric-free" class="font-mono text-xs sm:text-sm font-semibold text-emerald-400">${formatCurrency(m.freeMargin)}</p>
+              </div>
+            </div>
+
+            <!-- Quick Wallet & Logout Actions -->
+            <div class="flex items-center gap-2">
+              <button onclick="openWalletModal('DEPOSIT')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-400 text-xs font-bold transition">
+                + Deposit
+              </button>
+              <button onclick="openWalletModal('WITHDRAW')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition">
+                Withdraw
+              </button>
+              <button onclick="clientLogout()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-semibold transition" title="Logout">
+                Exit
+              </button>
+            </div>
+          </div>
+
+          <!-- MAIN 3-COLUMN WORKSPACE -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+            
+            <!-- LEFT: MARKET WATCHLIST (FOREX, METALS, CRYPTO, INDICES) -->
+            <div class="lg:col-span-3 glass-panel rounded-xl flex flex-col overflow-hidden h-[380px] lg:h-[520px]">
+              <div class="p-3 border-b border-slate-800/80">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Market Watch</span>
+                  <span class="text-[10px] text-slate-400">Bid / Ask</span>
+                </div>
+                <!-- Category Filter Pills -->
+                <div class="flex gap-1 overflow-x-auto pb-1">
+                  ${categories.map(cat => `
+                    <button onclick="selectCategory('${cat}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition ${uiState.selectedCategory === cat ? 'bg-blue-600 text-white' : 'bg-slate-900 text-slate-400 hover:text-white'}">
+                      ${cat}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- Instrument List -->
+              <div class="flex-1 overflow-y-auto divide-y divide-slate-800/60">
+                ${filteredSymbols.map(s => {
+                  const { bid: sBid, ask: sAsk } = getBidAsk(s);
+                  const isSelected = s.symbol === activeSym.symbol;
+                  return `
+                    <div onclick="selectSymbol('${s.symbol}')" class="px-3 py-2.5 cursor-pointer transition flex items-center justify-between ${isSelected ? 'bg-blue-600/15 border-l-2 border-blue-500' : 'hover:bg-slate-800/40'}">
+                      <div>
+                        <div class="flex items-center gap-1.5">
+                          <span class="text-xs font-bold text-white">${s.symbol}</span>
+                          <span class="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">${s.category}</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 truncate max-w-[125px]">${s.name}</p>
+                      </div>
+                      <div class="text-right">
+                        <div class="flex items-center gap-2">
+                          <span id="wl-bid-${s.symbol}" class="font-mono text-xs font-semibold text-emerald-400">${sBid.toFixed(s.digits)}</span>
+                          <span id="wl-ask-${s.symbol}" class="font-mono text-xs font-semibold text-rose-400">${sAsk.toFixed(s.digits)}</span>
+                        </div>
+                        <p class="text-[10px] font-mono text-slate-500">Sprd: ${s.spreadPips}</p>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- CENTER: REAL-TIME INTERACTIVE CHART -->
+            <div class="lg:col-span-6 glass-panel rounded-xl flex flex-col overflow-hidden h-[420px] lg:h-[520px]">
+              <!-- Chart Toolbar -->
+              <div class="px-3.5 py-2.5 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 bg-slate-900/50">
+                <div class="flex items-center gap-3">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm sm:text-base font-extrabold text-white">${activeSym.symbol}</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 font-semibold">${activeSym.category}</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400">${activeSym.name}</p>
+                  </div>
+                  <div class="pl-3 border-l border-slate-800">
+                    <p class="text-[10px] text-slate-400">Spot Price</p>
+                    <p id="chart-active-price" class="font-mono text-sm font-bold text-cyan-400">${activeSym.price.toFixed(activeSym.digits)}</p>
+                  </div>
+                </div>
+
+                <!-- Timeframes & Chart Mode -->
+                <div class="flex items-center gap-2">
+                  <div class="flex bg-slate-950 p-0.5 rounded-lg border border-slate-800">
+                    ${['1M', '5M', '15M', '1H'].map(tf => `
+                      <button onclick="setTimeframe('${tf}')" class="px-2 py-1 rounded text-[10px] font-bold transition ${uiState.timeframe === tf ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'}">${tf}</button>
+                    `).join('')}
+                  </div>
+                  <div class="flex bg-slate-950 p-0.5 rounded-lg border border-slate-800">
+                    <button onclick="setChartType('candle')" class="px-2 py-1 rounded text-[10px] font-bold transition ${uiState.chartType === 'candle' ? 'bg-blue-600 text-white' : 'text-slate-400'}">Candles</button>
+                    <button onclick="setChartType('line')" class="px-2 py-1 rounded text-[10px] font-bold transition ${uiState.chartType === 'line' ? 'bg-blue-600 text-white' : 'text-slate-400'}">Line</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Canvas Container -->
+              <div class="flex-1 relative w-full h-full bg-[#090e1a]">
+                <canvas id="trading-chart-canvas" class="w-full h-full block"></canvas>
+              </div>
+            </div>
+
+            <!-- RIGHT: ORDER EXECUTION TICKET -->
+            <div class="lg:col-span-3 glass-panel rounded-xl p-3.5 flex flex-col justify-between h-auto lg:h-[520px]">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-white">Order Ticket</span>
+                  <span id="order-spread-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400">Spread: ${activeSym.spreadPips} pips</span>
+                </div>
+
+                <!-- Market vs Limit Toggle -->
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800">
+                  <button onclick="setOrderType('MARKET')" class="py-1.5 rounded-lg text-xs font-bold transition ${uiState.orderType === 'MARKET' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'}">
+                    Market Execution
+                  </button>
+                  <button onclick="setOrderType('LIMIT')" class="py-1.5 rounded-lg text-xs font-bold transition ${uiState.orderType === 'LIMIT' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'}">
+                    Limit Order
+                  </button>
+                </div>
+
+                <!-- Volume / Lot Size Selector -->
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <span class="text-slate-400 font-medium">Volume (Lots)</span>
+                    <span class="text-slate-500 font-mono">Min: 0.01</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="adjustLotSize(-0.01)" class="w-9 h-9 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-bold text-sm">-</button>
+                    <input id="order-lots-input" type="number" step="0.01" min="0.01" value="0.10" class="flex-1 h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-center font-mono text-sm font-bold text-white focus:outline-none focus:border-blue-500" />
+                    <button type="button" onclick="adjustLotSize(0.01)" class="w-9 h-9 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-bold text-sm">+</button>
+                  </div>
+                  <div class="grid grid-cols-4 gap-1 mt-1.5">
+                    ${[0.01, 0.10, 0.50, 1.00].map(preset => `
+                      <button type="button" onclick="document.getElementById('order-lots-input').value='${preset.toFixed(2)}'" class="py-1 rounded bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-[10px] font-mono text-slate-300">
+                        ${preset.toFixed(2)}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <!-- Limit Target Price (Only if LIMIT selected) -->
+                ${uiState.orderType === 'LIMIT' ? `
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Target Limit Price</label>
+                    <input id="order-limit-price" type="number" step="${activeSym.pipSize}" value="${activeSym.price.toFixed(activeSym.digits)}" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-blue-500/50 font-mono text-xs text-white focus:outline-none" />
+                  </div>
+                ` : ''}
+
+                <!-- Stop Loss & Take Profit -->
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] text-rose-400/90 mb-1">Stop Loss (SL)</label>
+                    <input id="order-sl-input" type="number" step="${activeSym.pipSize}" placeholder="Optional" class="w-full px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 font-mono text-xs text-white focus:outline-none focus:border-rose-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-emerald-400/90 mb-1">Take Profit (TP)</label>
+                    <input id="order-tp-input" type="number" step="${activeSym.pipSize}" placeholder="Optional" class="w-full px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 font-mono text-xs text-white focus:outline-none focus:border-emerald-500" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- BUY / SELL EXECUTION BUTTONS -->
+              <div class="pt-3 border-t border-slate-800/80 space-y-2">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button onclick="executeClientOrder('SELL')" class="btn-shine p-3.5 rounded-xl bg-gradient-to-br from-rose-600 via-rose-600 to-red-700 hover:from-rose-500 hover:to-rose-600 text-white shadow-lg shadow-rose-600/30 border border-rose-400/30 transition active:scale-[0.97] text-left">
+                    <span class="block text-[10px] uppercase font-extrabold tracking-wider opacity-90">Sell / Short</span>
+                    <span id="order-sell-price" class="block font-mono text-sm sm:text-base font-extrabold mt-0.5">${bid.toFixed(activeSym.digits)}</span>
+                  </button>
+                  <button onclick="executeClientOrder('BUY')" class="btn-shine p-3.5 rounded-xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 hover:from-emerald-400 hover:to-emerald-600 text-white shadow-lg shadow-emerald-600/30 border border-emerald-400/30 transition active:scale-[0.97] text-right">
+                    <span class="block text-[10px] uppercase font-extrabold tracking-wider opacity-90">Buy / Long</span>
+                    <span id="order-buy-price" class="block font-mono text-sm sm:text-base font-extrabold mt-0.5">${ask.toFixed(activeSym.digits)}</span>
+                  </button>
+                </div>
+                <p class="text-[10px] text-center text-slate-400">One-Click Institutional ECN Fill • Leverage 1:${client.leverage}</p>
+              </div>
+                <p class="text-[10px] text-center text-slate-500">One-Click Institutional ECN Fill • Leverage 1:${client.leverage}</p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- BOTTOM PORTFOLIO & LEDGER PANEL -->
+          <div class="glass-panel rounded-xl overflow-hidden flex flex-col">
+            <!-- Tabs -->
+            <div class="px-3 sm:px-4 py-2 border-b border-slate-800 flex items-center gap-2 overflow-x-auto bg-slate-900/50">
+              <button onclick="setBottomTab('positions')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0 ${uiState.bottomTab === 'positions' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">
+                Open Positions (${m.positions.length})
+              </button>
+              <button onclick="setBottomTab('pending')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0 ${uiState.bottomTab === 'pending' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">
+                Pending Orders (${clientPending.length})
+              </button>
+              <button onclick="setBottomTab('history')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0 ${uiState.bottomTab === 'history' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">
+                Trade History (${clientHistory.length})
+              </button>
+              <button onclick="setBottomTab('wallet')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0 ${uiState.bottomTab === 'wallet' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">
+                Wallet & Transfers (${clientTxns.length})
+              </button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="overflow-x-auto max-h-64">
+              ${uiState.bottomTab === 'positions' ? `
+                ${m.positions.length === 0 ? `
+                  <div class="p-8 text-center text-xs text-slate-500">No active open positions. Select a Forex, Metal, or Crypto pair above to place a trade.</div>
+                ` : `
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-400 bg-slate-900/30">
+                        <th class="px-3 py-2">Ticket</th>
+                        <th class="px-3 py-2">Symbol</th>
+                        <th class="px-3 py-2">Type</th>
+                        <th class="px-3 py-2">Lots</th>
+                        <th class="px-3 py-2">Entry Price</th>
+                        <th class="px-3 py-2">Current</th>
+                        <th class="px-3 py-2">SL / TP</th>
+                        <th class="px-3 py-2">Live P&L</th>
+                        <th class="px-3 py-2 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60 text-xs">
+                      ${m.positions.map(pos => {
+                        const sObj = getSymbolObj(pos.symbol);
+                        const { bid: pBid, ask: pAsk } = getBidAsk(sObj);
+                        const curP = pos.side === 'BUY' ? pBid : pAsk;
+                        const pnl = calculatePositionPnL(pos);
+                        return `
+                          <tr class="hover:bg-slate-800/30">
+                            <td class="px-3 py-2.5 font-mono text-slate-400">${pos.id}</td>
+                            <td class="px-3 py-2.5 font-bold text-white">${pos.symbol}</td>
+                            <td class="px-3 py-2.5">
+                              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${pos.side === 'BUY' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${pos.side}</span>
+                            </td>
+                            <td class="px-3 py-2.5 font-mono text-slate-200">${pos.lots.toFixed(2)}</td>
+                            <td class="px-3 py-2.5 font-mono text-slate-300">${pos.openPrice.toFixed(sObj.digits)}</td>
+                            <td id="pos-cur-${pos.id}" class="px-3 py-2.5 font-mono text-cyan-400">${curP.toFixed(sObj.digits)}</td>
+                            <td class="px-3 py-2.5 font-mono text-[11px] text-slate-400">${pos.sl || '-'} / ${pos.tp || '-'}</td>
+                            <td id="pos-pnl-${pos.id}" class="px-3 py-2.5 font-mono font-bold ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${(pnl >= 0 ? '+' : '') + formatCurrency(pnl)}</td>
+                            <td class="px-3 py-2.5 text-right">
+                              <button onclick="closeClientPosition('${pos.id}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white text-[11px] font-semibold transition">
+                                Close
+                              </button>
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                `}
+              ` : ''}
+
+              ${uiState.bottomTab === 'pending' ? `
+                ${clientPending.length === 0 ? `
+                  <div class="p-8 text-center text-xs text-slate-500">No pending limit orders.</div>
+                ` : `
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-400">
+                        <th class="px-3 py-2">Order ID</th>
+                        <th class="px-3 py-2">Symbol</th>
+                        <th class="px-3 py-2">Side</th>
+                        <th class="px-3 py-2">Lots</th>
+                        <th class="px-3 py-2">Limit Target</th>
+                        <th class="px-3 py-2 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60 text-xs">
+                      ${clientPending.map(o => `
+                        <tr>
+                          <td class="px-3 py-2.5 font-mono text-slate-400">${o.id}</td>
+                          <td class="px-3 py-2.5 font-bold text-white">${o.symbol}</td>
+                          <td class="px-3 py-2.5 font-bold ${o.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}">${o.side} LIMIT</td>
+                          <td class="px-3 py-2.5 font-mono">${o.lots.toFixed(2)}</td>
+                          <td class="px-3 py-2.5 font-mono text-cyan-400">${o.targetPrice}</td>
+                          <td class="px-3 py-2.5 text-right">
+                            <button onclick="cancelPendingOrder('${o.id}')" class="px-2.5 py-1 rounded bg-rose-500/20 text-rose-400 text-[11px] font-semibold">Cancel</button>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                `}
+              ` : ''}
+
+              ${uiState.bottomTab === 'history' ? `
+                ${clientHistory.length === 0 ? `
+                  <div class="p-8 text-center text-xs text-slate-500">No closed trades yet.</div>
+                ` : `
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-400">
+                        <th class="px-3 py-2">Ticket</th>
+                        <th class="px-3 py-2">Symbol</th>
+                        <th class="px-3 py-2">Side</th>
+                        <th class="px-3 py-2">Lots</th>
+                        <th class="px-3 py-2">Open → Close</th>
+                        <th class="px-3 py-2">Realized P&L</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60 text-xs">
+                      ${clientHistory.map(h => `
+                        <tr>
+                          <td class="px-3 py-2.5 font-mono text-slate-400">${h.id}</td>
+                          <td class="px-3 py-2.5 font-bold text-white">${h.symbol}</td>
+                          <td class="px-3 py-2.5 font-bold ${h.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}">${h.side}</td>
+                          <td class="px-3 py-2.5 font-mono">${h.lots.toFixed(2)}</td>
+                          <td class="px-3 py-2.5 font-mono text-slate-300">${h.openPrice} → ${h.closePrice}</td>
+                          <td class="px-3 py-2.5 font-mono font-bold ${h.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${(h.pnl >= 0 ? '+' : '') + formatCurrency(h.pnl)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                `}
+              ` : ''}
+
+              ${uiState.bottomTab === 'wallet' ? `
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-400">
+                      <th class="px-3 py-2">Txn ID</th>
+                      <th class="px-3 py-2">Type</th>
+                      <th class="px-3 py-2">Method</th>
+                      <th class="px-3 py-2">Amount</th>
+                      <th class="px-3 py-2">Reference</th>
+                      <th class="px-3 py-2">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800/60 text-xs">
+                    ${clientTxns.map(t => `
+                      <tr>
+                        <td class="px-3 py-2.5 font-mono text-slate-400">${t.id}</td>
+                        <td class="px-3 py-2.5 font-bold ${t.type === 'DEPOSIT' ? 'text-emerald-400' : 'text-amber-400'}">${t.type}</td>
+                        <td class="px-3 py-2.5 text-slate-300">${t.method}</td>
+                        <td class="px-3 py-2.5 font-mono font-bold text-white">${formatCurrency(t.amount)}</td>
+                        <td class="px-3 py-2.5 font-mono text-slate-400">${t.reference}</td>
+                        <td class="px-3 py-2.5">
+                          <span class="px-2 py-0.5 rounded text-[10px] font-bold ${t.status === 'Approved' ? 'bg-emerald-500/15 text-emerald-400' : t.status === 'Rejected' ? 'bg-rose-500/15 text-rose-400' : 'bg-amber-500/15 text-amber-400'}">
+                            ${t.status}
+                          </span>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              ` : ''}
+            </div>
+          </div>
+
+        </div>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * 3. ADMIN AUTHENTICATION (ONLY LOGIN + FORGOT PASSWORD, NO SIGNUP, NO HINTED USERNAME)
+     * ============================================================================
+     */
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('admin-username-input').value.trim();
+      const pass = document.getElementById('admin-password-input').value;
+
+      if (user === appState.adminAuth.username && pass === appState.adminAuth.password) {
+        uiState.isAdminAuthenticated = true;
+        showToast('Admin Authorized', 'Welcome to Bluesky ✈️ Brokerage Control Center.', 'success');
+        renderApp();
+      } else {
+        showToast('Access Denied', 'Invalid Administrator credentials.', 'error');
+      }
+    }
+
+    function openAdminForgotPasswordModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <span>🔐</span> Admin Password Recovery
+          </h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+        </div>
+        <form onsubmit="handleAdminPasswordReset(event)" class="space-y-4">
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Enter your registered Administrator Recovery Email or Master Security Key to set a new Admin password.
+          </p>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Admin Recovery Email or Security Key</label>
+            <input id="admin-rec-identifier" type="text" required autocomplete="off" placeholder="Enter recovery email or security key" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">New Admin Password</label>
+            <input id="admin-rec-newpass" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Confirm New Password</label>
+            <input id="admin-rec-confirmpass" type="password" required minlength="6" placeholder="Re-enter new password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Reset Password</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function handleAdminPasswordReset(e) {
+      e.preventDefault();
+      const identifier = document.getElementById('admin-rec-identifier').value.trim();
+      const newPass = document.getElementById('admin-rec-newpass').value;
+      const confirmPass = document.getElementById('admin-rec-confirmpass').value;
+
+      if (newPass !== confirmPass) {
+        showToast('Mismatch', 'New password and confirmation do not match.', 'error');
+        return;
+      }
+
+      const validEmail = identifier.toLowerCase() === appState.adminAuth.recoveryEmail.toLowerCase();
+      const validCode = identifier === appState.adminAuth.recoveryCode;
+
+      if (!validEmail && !validCode) {
+        showToast('Verification Failed', 'Invalid recovery email or security key.', 'error');
+        return;
+      }
+
+      appState.adminAuth.password = newPass;
+      saveState();
+      closeModal();
+      showToast('Password Updated', 'Admin password has been reset. You may now log in.', 'success');
+    }
+
+    function adminLogout() {
+      uiState.isAdminAuthenticated = false;
+      showToast('Admin Session Ended', 'Locked Bluesky ✈️ Admin Panel.', 'info');
+      renderApp();
+    }
+
+    function renderAdminLoginView() {
+      return `
+        <div class="flex-1 flex items-center justify-center p-4 sm:p-8 relative overflow-hidden">
+          <div class="absolute top-1/3 left-1/2 -translate-x-1/2 w-[480px] h-[480px] bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+          <div class="max-w-md w-full glass-panel rounded-2xl p-7 sm:p-8 shadow-2xl border border-slate-800 relative z-10">
+            <div class="text-center mb-6">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center mx-auto mb-3 text-xl">
+                🛡️
+              </div>
+              <h2 class="text-xl font-extrabold text-white tracking-tight">Bluesky ✈️ Admin Gateway</h2>
+              <p class="text-xs text-slate-400 mt-1">Restricted Institutional Access • Authorized Personnel Only</p>
+            </div>
+
+            <!-- Strictly Login Only (No Sign Up option, No pre-filled or displayed username) -->
+            <form onsubmit="handleAdminLogin(event)" autocomplete="off" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Administrator Username</label>
+                <input id="admin-username-input" type="text" required autocomplete="off" placeholder="Enter admin username" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-indigo-500" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-xs font-semibold text-slate-300">Password</label>
+                  <button type="button" onclick="openAdminForgotPasswordModal()" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold">
+                    Forgot Password?
+                  </button>
+                </div>
+                <input id="admin-password-input" type="password" required autocomplete="new-password" placeholder="••••••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-indigo-500" />
+              </div>
+
+              <button type="submit" class="btn-shine w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 transition-all mt-2">
+                Authenticate & Access Panel
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * 4. ADMIN CONTROL PANEL (CLIENTS, LIVE TRADES, WALLET APPROVALS, MARKET FEED)
+     * ============================================================================
+     */
+    function setAdminTab(tab) {
+      uiState.adminTab = tab;
+      renderApp();
+    }
+
+    function openAdminEditClientModal(clientId) {
+      const client = appState.clients.find(c => c.id === clientId);
+      if (!client) return;
+
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold text-white">Manage Client: ${client.name}</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form onsubmit="handleAdminSaveClient(event, '${client.id}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Account Balance (USD)</label>
+            <input id="adm-edit-balance" type="number" step="0.01" required value="${client.balance}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Leverage</label>
+              <select id="adm-edit-leverage" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm">
+                ${[50, 100, 200, 500].map(lev => `<option value="${lev}" ${client.leverage === lev ? 'selected' : ''}>1:${lev}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Account Status</label>
+              <select id="adm-edit-status" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm">
+                <option value="Active" ${client.status === 'Active' ? 'selected' : ''}>Active</option>
+                <option value="Suspended" ${client.status === 'Suspended' ? 'selected' : ''}>Suspended</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Save Changes</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function handleAdminSaveClient(e, clientId) {
+      e.preventDefault();
+      const client = appState.clients.find(c => c.id === clientId);
+      if (!client) return;
+      client.balance = Number(parseFloat(document.getElementById('adm-edit-balance').value).toFixed(2));
+      client.leverage = parseInt(document.getElementById('adm-edit-leverage').value, 10);
+      client.status = document.getElementById('adm-edit-status').value;
+      saveState();
+      closeModal();
+      showToast('Client Updated', `${client.name}'s account settings synced in real time.`, 'success');
+      renderApp();
+    }
+
+    function adminProcessTransaction(txnId, decision) {
+      const txn = appState.transactions.find(t => t.id === txnId);
+      if (!txn || txn.status !== 'Pending') return;
+
+      txn.status = decision;
+      if (decision === 'Approved') {
+        const client = appState.clients.find(c => c.id === txn.clientId);
+        if (client) {
+          if (txn.type === 'DEPOSIT') {
+            client.balance = Number((client.balance + txn.amount).toFixed(2));
+          } else if (txn.type === 'WITHDRAW') {
+            client.balance = Math.max(0, Number((client.balance - txn.amount).toFixed(2)));
+          }
+        }
+      }
+      saveState();
+      showToast(`Transaction ${decision}`, `${txn.id} (${formatCurrency(txn.amount)}) marked as ${decision}.`, decision === 'Approved' ? 'success' : 'warning');
+      renderApp();
+    }
+
+    function adminForceCloseTrade(posId) {
+      closeClientPosition(posId);
+      renderApp();
+    }
+
+    function adminUpdateSymbolFeed(symbolStr, field, value) {
+      const sym = getSymbolObj(symbolStr);
+      if (!sym) return;
+      if (field === 'spreadPips') sym.spreadPips = Math.max(0, parseFloat(value) || 0);
+      if (field === 'bias') sym.bias = parseFloat(value) || 0;
+      if (field === 'price') {
+        const p = parseFloat(value);
+        if (p > 0) sym.price = Number(p.toFixed(sym.digits));
+      }
+      saveState();
+      showToast('Liquidity Feed Updated', `${symbolStr} feed parameters applied immediately.`, 'info');
+    }
+
+    function handleAdminChangePassword(e) {
+      e.preventDefault();
+      const newPass = document.getElementById('adm-sec-newpass').value;
+      const newEmail = document.getElementById('adm-sec-email').value.trim();
+      if (newPass) appState.adminAuth.password = newPass;
+      if (newEmail) appState.adminAuth.recoveryEmail = newEmail;
+      saveState();
+      showToast('Security Settings Saved', 'Admin credentials updated.', 'success');
+      renderApp();
+    }
+
+    function renderAdminDashboardView() {
+      const totalClients = appState.clients.length;
+      const totalClientEquity = appState.clients.reduce((sum, c) => sum + getClientMetrics(c).equity, 0);
+      const totalApprovedDeposits = appState.transactions
+        .filter(t => t.type === 'DEPOSIT' && t.status === 'Approved')
+        .reduce((sum, t) => sum + t.amount, 0);
+      const brokerNetPnL = -appState.tradeHistory.reduce((sum, h) => sum + h.pnl, 0);
+      const pendingTxnsCount = appState.transactions.filter(t => t.status === 'Pending').length;
+
+      return `
+        <div class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+          
+          <!-- Admin Top Header Bar -->
+          <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 border border-indigo-500/25">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-indigo-600/25 border border-indigo-500/40 flex items-center justify-center text-lg">
+                🛡️
+              </div>
+              <div>
+                <h1 class="text-base sm:text-lg font-extrabold text-white">Bluesky ✈️ Brokerage Control Center</h1>
+                <p class="text-xs text-slate-400">Real-Time Risk Management, Liquidity Engine & Client Ledger</p>
+              </div>
+            </div>
+
+            <!-- Admin Navigation Tabs -->
+            <div class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+              <button onclick="setAdminTab('overview')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${uiState.adminTab === 'overview' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}">Overview</button>
+              <button onclick="setAdminTab('clients')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${uiState.adminTab === 'clients' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}">Clients (${totalClients})</button>
+              <button onclick="setAdminTab('trades')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${uiState.adminTab === 'trades' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}">Live Trades (${appState.positions.length})</button>
+              <button onclick="setAdminTab('transactions')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${uiState.adminTab === 'transactions' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}">
+                Requests ${pendingTxnsCount > 0 ? `<span class="ml-1 px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[10px]">${pendingTxnsCount}</span>` : ''}
+              </button>
+              <button onclick="setAdminTab('market')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${uiState.adminTab === 'market' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}">Forex & Metals Feed</button>
+              <button onclick="setAdminTab('security')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${uiState.adminTab === 'security' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}">Security</button>
+            </div>
+
+            <button onclick="adminLogout()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold">
+              Lock & Logout
+            </button>
+          </div>
+
+          <!-- KPI SUMMARY CARDS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="glass-panel rounded-xl p-4">
+              <p class="text-xs text-slate-400">Total Active Clients</p>
+              <p class="text-2xl font-extrabold text-white font-mono mt-1">${totalClients}</p>
+              <p class="text-[11px] text-emerald-400 mt-1">Synced with Client Portal</p>
+            </div>
+            <div class="glass-panel rounded-xl p-4">
+              <p class="text-xs text-slate-400">Total Client Equity</p>
+              <p class="text-2xl font-extrabold text-cyan-400 font-mono mt-1">${formatCurrency(totalClientEquity)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Approved Deposits: ${formatCurrency(totalApprovedDeposits)}</p>
+            </div>
+            <div class="glass-panel rounded-xl p-4">
+              <p class="text-xs text-slate-400">Open Positions</p>
+              <p class="text-2xl font-extrabold text-white font-mono mt-1">${appState.positions.length}</p>
+              <p class="text-[11px] text-indigo-400 mt-1">Real-time ECN exposure</p>
+            </div>
+            <div class="glass-panel rounded-xl p-4">
+              <p class="text-xs text-slate-400">Net Broker Realized P&L</p>
+              <p class="text-2xl font-extrabold font-mono mt-1 ${brokerNetPnL >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${(brokerNetPnL >= 0 ? '+' : '') + formatCurrency(brokerNetPnL)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">B-Book / Dealing Desk Net</p>
+            </div>
+          </div>
+
+          <!-- TAB: OVERVIEW -->
+          ${uiState.adminTab === 'overview' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <!-- Recent Registered Clients -->
+              <div class="glass-panel rounded-xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-sm font-bold text-white">Recent Client Accounts</h3>
+                  <button onclick="setAdminTab('clients')" class="text-xs text-indigo-400 hover:underline">Manage All →</button>
+                </div>
+                <div class="space-y-2">
+                  ${appState.clients.slice(0, 5).map(c => `
+                    <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between">
+                      <div>
+                        <p class="text-xs font-bold text-white">${c.name} <span class="text-slate-400 font-mono">(${c.id})</span></p>
+                        <p class="text-[11px] text-slate-400">${c.email}</p>
+                      </div>
+                      <div class="text-right">
+                        <p class="font-mono text-xs font-bold text-emerald-400">${formatCurrency(c.balance)}</p>
+                        <button onclick="openAdminEditClientModal('${c.id}')" class="text-[10px] text-indigo-400 hover:underline">Edit Funds</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- Pending Deposit / Withdrawal Queue -->
+              <div class="glass-panel rounded-xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-sm font-bold text-white">Deposit & Withdrawal Queue</h3>
+                  <button onclick="setAdminTab('transactions')" class="text-xs text-indigo-400 hover:underline">View All →</button>
+                </div>
+                ${appState.transactions.filter(t => t.status === 'Pending').length === 0 ? `
+                  <div class="p-8 text-center text-xs text-slate-500">No pending deposit or withdrawal requests right now.</div>
+                ` : `
+                  <div class="space-y-2">
+                    ${appState.transactions.filter(t => t.status === 'Pending').map(t => `
+                      <div class="p-3 rounded-xl bg-slate-900/70 border border-amber-500/30 flex items-center justify-between gap-2">
+                        <div>
+                          <p class="text-xs font-bold text-white">${t.clientName} • <span class="${t.type === 'DEPOSIT' ? 'text-emerald-400' : 'text-amber-400'}">${t.type}</span></p>
+                          <p class="text-[11px] text-slate-400">${t.method} • Ref: ${t.reference}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-mono text-xs font-bold text-white mr-1">${formatCurrency(t.amount)}</span>
+                          <button onclick="adminProcessTransaction('${t.id}', 'Approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Approve</button>
+                          <button onclick="adminProcessTransaction('${t.id}', 'Rejected')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">Reject</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- TAB: CLIENT MANAGEMENT -->
+          ${uiState.adminTab === 'clients' ? `
+            <div class="glass-panel rounded-xl overflow-hidden">
+              <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">All Registered Traders</h3>
+                <span class="text-xs text-slate-400">Edits reflect immediately in Client Terminal</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-400 bg-slate-900/50">
+                      <th class="px-4 py-3">Client ID</th>
+                      <th class="px-4 py-3">Name & Email</th>
+                      <th class="px-4 py-3">Balance</th>
+                      <th class="px-4 py-3">Live Equity</th>
+                      <th class="px-4 py-3">Leverage</th>
+                      <th class="px-4 py-3">Status</th>
+                      <th class="px-4 py-3 text-right">Controls</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800/60 text-xs">
+                    ${appState.clients.map(c => {
+                      const cm = getClientMetrics(c);
+                      return `
+                        <tr class="hover:bg-slate-800/30">
+                          <td class="px-4 py-3 font-mono text-slate-400">${c.id}</td>
+                          <td class="px-4 py-3">
+                            <p class="font-bold text-white">${c.name}</p>
+                            <p class="text-[11px] text-slate-400">${c.email}</p>
+                          </td>
+                          <td class="px-4 py-3 font-mono font-bold text-white">${formatCurrency(c.balance)}</td>
+                          <td class="px-4 py-3 font-mono font-bold text-cyan-400">${formatCurrency(cm.equity)}</td>
+                          <td class="px-4 py-3 font-mono">1:${c.leverage}</td>
+                          <td class="px-4 py-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${c.status === 'Active' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${c.status}</span>
+                          </td>
+                          <td class="px-4 py-3 text-right">
+                            <button onclick="openAdminEditClientModal('${c.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+                              Edit Balance / Status
+                            </button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- TAB: LIVE TRADES MONITOR -->
+          ${uiState.adminTab === 'trades' ? `
+            <div class="glass-panel rounded-xl overflow-hidden">
+              <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Live Open Positions Across All Clients</h3>
+                <span class="text-xs text-slate-400">Real-Time Dealing Desk</span>
+              </div>
+              ${appState.positions.length === 0 ? `
+                <div class="p-8 text-center text-xs text-slate-500">No open positions currently running.</div>
+              ` : `
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-400 bg-slate-900/50">
+                        <th class="px-4 py-3">Ticket</th>
+                        <th class="px-4 py-3">Client</th>
+                        <th class="px-4 py-3">Symbol</th>
+                        <th class="px-4 py-3">Side / Lots</th>
+                        <th class="px-4 py-3">Entry</th>
+                        <th class="px-4 py-3">Current</th>
+                        <th class="px-4 py-3">Client Floating P&L</th>
+                        <th class="px-4 py-3 text-right">Risk Action</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60 text-xs">
+                      ${appState.positions.map(pos => {
+                        const cl = appState.clients.find(c => c.id === pos.clientId);
+                        const sObj = getSymbolObj(pos.symbol);
+                        const { bid: pBid, ask: pAsk } = getBidAsk(sObj);
+                        const curP = pos.side === 'BUY' ? pBid : pAsk;
+                        const pnl = calculatePositionPnL(pos);
+                        return `
+                          <tr class="hover:bg-slate-800/30">
+                            <td class="px-4 py-3 font-mono text-slate-400">${pos.id}</td>
+                            <td class="px-4 py-3 font-bold text-white">${cl ? cl.name : pos.clientId}</td>
+                            <td class="px-4 py-3 font-bold text-cyan-400">${pos.symbol}</td>
+                            <td class="px-4 py-3 font-mono">
+                              <span class="${pos.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'} font-bold">${pos.side}</span> ${pos.lots.toFixed(2)}
+                            </td>
+                            <td class="px-4 py-3 font-mono">${pos.openPrice.toFixed(sObj.digits)}</td>
+                            <td id="adm-pos-cur-${pos.id}" class="px-4 py-3 font-mono text-slate-200">${curP.toFixed(sObj.digits)}</td>
+                            <td id="adm-pos-pnl-${pos.id}" class="px-4 py-3 font-mono font-bold ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${(pnl >= 0 ? '+' : '') + formatCurrency(pnl)}</td>
+                            <td class="px-4 py-3 text-right">
+                              <button onclick="adminForceCloseTrade('${pos.id}')" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
+                                Force Close
+                              </button>
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+          ` : ''}
+
+          <!-- TAB: DEPOSIT & WITHDRAWAL REQUESTS -->
+          ${uiState.adminTab === 'transactions' ? `
+            <div class="glass-panel rounded-xl overflow-hidden">
+              <div class="p-4 border-b border-slate-800">
+                <h3 class="text-sm font-bold text-white">Client Deposits & Withdrawals Ledger</h3>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-400 bg-slate-900/50">
+                      <th class="px-4 py-3">Txn ID</th>
+                      <th class="px-4 py-3">Client</th>
+                      <th class="px-4 py-3">Type</th>
+                      <th class="px-4 py-3">Method & Ref</th>
+                      <th class="px-4 py-3">Amount</th>
+                      <th class="px-4 py-3">Status</th>
+                      <th class="px-4 py-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800/60 text-xs">
+                    ${appState.transactions.map(t => `
+                      <tr>
+                        <td class="px-4 py-3 font-mono text-slate-400">${t.id}</td>
+                        <td class="px-4 py-3 font-bold text-white">${t.clientName}</td>
+                        <td class="px-4 py-3 font-bold ${t.type === 'DEPOSIT' ? 'text-emerald-400' : 'text-amber-400'}">${t.type}</td>
+                        <td class="px-4 py-3 text-slate-300">${t.method} <span class="text-slate-500 font-mono">(${t.reference})</span></td>
+                        <td class="px-4 py-3 font-mono font-bold text-white">${formatCurrency(t.amount)}</td>
+                        <td class="px-4 py-3">
+                          <span class="px-2 py-0.5 rounded text-[10px] font-bold ${t.status === 'Approved' ? 'bg-emerald-500/15 text-emerald-400' : t.status === 'Rejected' ? 'bg-rose-500/15 text-rose-400' : 'bg-amber-500/15 text-amber-400'}">${t.status}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                          ${t.status === 'Pending' ? `
+                            <div class="inline-flex gap-1.5">
+                              <button onclick="adminProcessTransaction('${t.id}', 'Approved')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Approve</button>
+                              <button onclick="adminProcessTransaction('${t.id}', 'Rejected')" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Reject</button>
+                            </div>
+                          ` : '<span class="text-slate-500 text-[11px]">Settled</span>'}
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- TAB: FOREX, METALS & CRYPTO LIQUIDITY FEED CONTROL -->
+          ${uiState.adminTab === 'market' ? `
+            <div class="glass-panel rounded-xl overflow-hidden">
+              <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-white">Forex, Metals & Crypto Liquidity Feed Controller</h3>
+                  <p class="text-xs text-slate-400">Adjust live spreads, spot prices, or directional price drift in real time</p>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-400 bg-slate-900/50">
+                      <th class="px-4 py-3">Instrument</th>
+                      <th class="px-4 py-3">Category</th>
+                      <th class="px-4 py-3">Spot Price Override</th>
+                      <th class="px-4 py-3">Spread (Pips)</th>
+                      <th class="px-4 py-3">Market Trend Bias</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800/60 text-xs">
+                    ${appState.symbols.map(s => `
+                      <tr>
+                        <td class="px-4 py-3 font-bold text-white">${s.symbol} <span class="block text-[10px] font-normal text-slate-400">${s.name}</span></td>
+                        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">${s.category}</span></td>
+                        <td class="px-4 py-3">
+                          <input type="number" step="${s.pipSize}" value="${s.price.toFixed(s.digits)}" onchange="adminUpdateSymbolFeed('${s.symbol}', 'price', this.value)" class="w-32 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 font-mono text-white text-xs" />
+                        </td>
+                        <td class="px-4 py-3">
+                          <input type="number" step="0.1" value="${s.spreadPips}" onchange="adminUpdateSymbolFeed('${s.symbol}', 'spreadPips', this.value)" class="w-24 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 font-mono text-cyan-400 text-xs" />
+                        </td>
+                        <td class="px-4 py-3">
+                          <select onchange="adminUpdateSymbolFeed('${s.symbol}', 'bias', this.value)" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs">
+                            <option value="0" ${s.bias === 0 ? 'selected' : ''}>Neutral (Organic)</option>
+                            <option value="1" ${s.bias === 1 ? 'selected' : ''}>Bullish Drift (+)</option>
+                            <option value="-1" ${s.bias === -1 ? 'selected' : ''}>Bearish Drift (-)</option>
+                          </select>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- TAB: ADMIN SECURITY SETTINGS -->
+          ${uiState.adminTab === 'security' ? `
+            <div class="glass-panel rounded-xl p-6 max-w-lg">
+              <h3 class="text-base font-bold text-white mb-1">Administrator Security Settings</h3>
+              <p class="text-xs text-slate-400 mb-4">Update your Admin login password or recovery email.</p>
+              <form onsubmit="handleAdminChangePassword(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Recovery Email Address</label>
+                  <input id="adm-sec-email" type="email" required value="${appState.adminAuth.recoveryEmail}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">New Admin Password</label>
+                  <input id="adm-sec-newpass" type="password" minlength="6" placeholder="Leave blank to keep current password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+                  Update Credentials
+                </button>
+              </form>
+            </div>
+          ` : ''}
+
+        </div>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * INITIALIZE APPLICATION & LIVE TICK LOOP
+     * ============================================================================
+     */
+    window.addEventListener('resize', () => {
+      if (uiState.activePortal === 'client' && uiState.loggedInClientId) {
+        drawTradingChart();
+      }
+    });
+
+    renderApp();
+    setInterval(runMarketTick, 850);
+  </script>
+</body>
+</html>
